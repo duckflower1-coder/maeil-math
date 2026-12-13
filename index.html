@@ -364,31 +364,46 @@ function localSave(){const o={};store.sheets.forEach((v,k)=>o[k]=v);lsSet('mm.sh
 /* Supabase (배포판) — window.MM_CONFIG 이 있으면 사용, 없으면 아티팩트 db 또는 이 기기 저장 */
 const CFG=window.MM_CONFIG||{};
 const useSb=!!(CFG.url&&CFG.key&&window.supabase&&window.supabase.createClient);
-let sb=null,sbUser=null,authMsg='';
+let sb=null,sbUser=null,authMsg='',me=null;
+/* 신문읽기·체크리스트(kids-checklist)와 같은 Google 계정·승인 정보(kc_profiles)를 쓴다 */
+const KC_LV={k:'k7',low:'g3',high:'g5'};
+const CHECKLIST_URL='https://kids-checklist-gamma.vercel.app';
+const isAdmin=()=>!!(me&&me.role==='parent'&&me.status==='approved');
 function normKids(l){return Array.isArray(l)&&l.length===3?l.map(k=>({id:String(k.id),name:String(k.name).slice(0,12),lv:LV[k.lv]?k.lv:'g3'})):null}
 function saveSheet(s){
  const c=clone(s);store.sheets.set(c.id,c);
  const prev=saveQ[c.id]||Promise.resolve();
- if(sb&&sbUser){saveQ[c.id]=prev.then(async()=>{const {error}=await sb.from('mm_sheets').upsert({id:c.id,owner:sbUser.id,kid:c.kid,mode:c.mode,sheet_date:c.date,data:c,updated_at:new Date().toISOString()});if(error)throw error}).catch(e=>toast('기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.'))}
+ if(sb&&sbUser){saveQ[c.id]=prev.then(async()=>{const {error}=await sb.from('mm_sheets').upsert({id:c.id,kid:c.kid,mode:c.mode,sheet_date:c.date,data:c,updated_at:new Date().toISOString()});if(error)throw error}).catch(e=>toast('기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.'))}
  else if(store.db){saveQ[c.id]=prev.then(()=>store.db.collection('sheets').doc(c.id).set(c)).catch(e=>toast('기록을 저장하지 못했어요 ('+(e&&e.code||'오류')+')'))}
  else localSave();
 }
 function saveKids(){
- if(sb&&sbUser){sb.from('mm_settings').upsert({owner:sbUser.id,kids:clone(kids),updated_at:new Date().toISOString()}).then(({error})=>{if(error)toast('이름을 저장하지 못했어요')})}
+ if(sb&&sbUser){sb.from('mm_kids').upsert(kids.map(k=>({kid:k.id,lv:k.lv,updated_at:new Date().toISOString()}))).then(({error})=>{if(error)toast('과정을 저장하지 못했어요')})}
  else if(store.db){store.db.doc('app/kids').set({list:clone(kids)}).catch(e=>toast('이름을 저장하지 못했어요'))}else localSave()}
 async function sbLoad(){
  if(!sbUser)return;
- const [a,b]=await Promise.all([sb.from('mm_sheets').select('id,data').order('created_at',{ascending:true}).limit(5000),sb.from('mm_settings').select('kids').maybeSingle()]);
+ if(!me){const r=await sb.rpc('kc_ensure_profile');
+  if(r.error){store.state='err';if(view==='boot')view='home';kids=[];render();return}
+  me=r.data;
+  if(!(me&&me.status==='approved'&&(me.role==='parent'||me.kid))){view='noaccess';render();return}}
+ const [a,b,c]=await Promise.all([
+  sb.from('mm_sheets').select('id,data').order('created_at',{ascending:true}).limit(5000),
+  sb.from('kc_students').select('id,name,level,sort').eq('family',true).eq('active',true).order('sort'),
+  sb.from('mm_kids').select('kid,lv')]);
  if(a.error){store.state='err'}else{const m=new Map();a.data.forEach(r=>{if(r.data&&typeof r.data==='object')m.set(r.id,r.data)});store.sheets=m;store.state='ok'}
- if(!b.error&&b.data){const k=normKids(b.data.kids);if(k)kids=k}
+ if(!b.error){const L=new Map((c.data||[]).map(r=>[r.kid,r.lv]));
+  kids=b.data.filter(x=>isAdmin()||x.id===me.kid).map(x=>({id:x.id,name:String(x.name||x.id).slice(0,12),lv:LV[L.get(x.id)]?L.get(x.id):(KC_LV[x.level]||'g3')}));
+  if(!kids.length&&!isAdmin()){view='noaccess';render();return}}
+ if(kids.length&&!kids.some(k=>k.id===kidId))kidId=kids[0].id;
+ if(view==='boot')view='home';
  if(view==='home'||view==='topics')render();
 }
 function initDb(){
  if(useSb){
   sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   sb.auth.onAuthStateChange((ev,session)=>{const u=session&&session.user||null;const changed=(u&&u.id)!==(sbUser&&sbUser.id);sbUser=u;
-   if(!u){view='login';render();return}
-   if(changed){if(view==='login'){view='home'}store.state='loading';render();setTimeout(sbLoad,0)}});
+   if(!u){me=null;view='login';render();return}
+   if(changed){me=null;kids=[];store.sheets=new Map();view='boot';store.state='loading';render();setTimeout(sbLoad,0)}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sbUser&&(view==='home'||view==='topics'))sbLoad()});
   return;
  }
@@ -406,19 +421,25 @@ function initDb(){
  }).catch(()=>{clearTimeout(timer);store.state='local';localLoad();if(view==='home')render()});
 }
 function renderLogin(){
- app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>부모님 계정으로 한 번 로그인하면 이 기기에서 계속 쓸 수 있어요</p></div></div></div>
- <div class="wrapw"><form class="login" id="login"><h2>로그인</h2>
- <label>이메일<input id="lem" type="email" autocomplete="email" required></label>
- <label>비밀번호<input id="lpw" type="password" autocomplete="current-password" minlength="6" required></label>
- <div class="act"><button class="btn" type="submit">로그인</button><button class="btn ghost" type="button" data-act="signup">처음이에요 (가입)</button></div>
- <p class="note" id="lmsg">${esc(authMsg)}</p></form></div>`;
- $('#login').addEventListener('submit',async e=>{e.preventDefault();authMsg='로그인 중…';$('#lmsg').textContent=authMsg;
-  const {error}=await sb.auth.signInWithPassword({email:$('#lem').value.trim(),password:$('#lpw').value});
-  if(error){authMsg=/confirm/i.test(error.message)?'메일함의 확인 링크를 먼저 눌러 주세요.':'이메일 또는 비밀번호가 맞지 않아요.';$('#lmsg').textContent=authMsg}else authMsg=''});
+ app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>신문읽기·체크리스트와 같은 Google 계정으로 로그인해요</p></div></div></div>
+ <div class="wrapw"><div class="login"><h2>로그인</h2>
+ <p class="note">아이는 자기 계정으로 들어오면 자기 기록만, 부모님(관리자) 계정은 세 아이 기록을 모두 볼 수 있어요.</p>
+ <div class="act"><button class="btn" type="button" data-act="google">Google 계정으로 로그인</button></div>
+ <p class="note" id="lmsg">${esc(authMsg)}</p></div></div>`;
 }
-async function signup(){const em=$('#lem').value.trim(),pw=$('#lpw').value;if(!em||pw.length<6){$('#lmsg').textContent='이메일과 6자 이상 비밀번호를 넣어 주세요.';return}
- const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin}});
- $('#lmsg').textContent=error?('가입하지 못했어요: '+error.message):(data.session?'':'메일함에서 확인 링크를 누른 뒤 로그인해 주세요.')}
+async function googleLogin(){authMsg='Google로 이동하는 중…';const e=$('#lmsg');e&&(e.textContent=authMsg);
+ const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});
+ if(error){authMsg='로그인하지 못했어요: '+error.message;const e=$('#lmsg');e&&(e.textContent=authMsg)}}
+function renderBoot(){
+ app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>계정을 확인하는 중이에요…</p></div></div></div>`;
+}
+function renderNoAccess(){
+ const em=sbUser&&sbUser.email||'';
+ app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>아직 승인되지 않은 계정이에요</p></div></div></div>
+ <div class="wrapw"><div class="login"><h2>부모님 승인이 필요해요</h2>
+ <p class="note"><b>${esc(em)}</b> 계정은 아직 아이와 연결되지 않았어요. 체크리스트 앱에 같은 계정으로 들어가 승인을 요청하고, 부모님이 승인하면 여기서도 바로 쓸 수 있어요.</p>
+ <div class="act"><a class="btn" href="${CHECKLIST_URL}" target="_blank" rel="noopener">체크리스트 앱 열기</a><button class="btn ghost" type="button" data-act="recheck">다시 확인</button><button class="btn ghost" type="button" data-act="logout">다른 계정으로</button></div></div></div>`;
+}
 
 /* ---------- ui state ---------- */
 let view='home',week=0,S=null,phase='ready',elapsed=0,t0=0,tick=null,F=null,pen=false;
@@ -441,9 +462,12 @@ function render(){
  if(view==='word')return renderWord();
  if(view==='review')return renderReview();
  if(view==='login')return renderLogin();
+ if(view==='boot')return renderBoot();
+ if(view==='noaccess')return renderNoAccess();
 }
 function weekRange(off){const d=new Date();d.setHours(0,0,0,0);const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day-7*off);const sun=new Date(mon);sun.setDate(mon.getDate()+6);return[mon,sun]}
 function renderHome(){
+ if(!kids.length){app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>아이 명단을 불러오지 못했어요</p></div></div></div><div class="wrapw"><div class="empty" style="margin-top:14px">인터넷 연결을 확인한 뒤 <button class="lnk" data-act="recheck">다시 불러오기</button> ${sbUser?'<button class="lnk" data-act="logout">로그아웃</button>':''}</div></div>`;return}
  const k=kidOf(kidId);const now=new Date();
  const [mon,sun]=weekRange(week);const a=ds(mon),b=ds(sun);
  const list=sheetsOf(k.id).filter(s=>s.date>=a&&s.date<=b).sort((x,y)=>x.ts-y.ts);
@@ -454,8 +478,8 @@ function renderHome(){
  const note=st==='loading'?'<p class="note">기록을 불러오는 중이에요…</p>':st==='slow'?'<p class="note">기록 저장소에 아직 연결되지 않았어요. 잠시 후 다시 보여 드릴게요.</p>':st==='err'?'<p class="note">기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>':st==='local'?'<p class="note">이 기기의 브라우저에만 기록이 저장되고 있어요.</p>':'';
  app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>오늘도 한 장씩, 차근차근</p></div><div class="date">${now.getMonth()+1}월 ${now.getDate()}일 (${DAYS[(now.getDay()+6)%7]})</div></div></div>
  <div class="wrapw">
-  <div class="kids">${kids.map(x=>`<button class="kid" data-kid="${esc(x.id)}" aria-pressed="${x.id===k.id}"><b>${esc(x.name)}</b><span>${esc(LV[x.lv].name)} 과정</span></button>`).join('')}</div>
-  <div class="rowlink"><button class="lnk" data-act="kids">이름·학년 바꾸기</button>${sbUser?'<button class="lnk" data-act="logout">로그아웃</button>':''}</div>
+  <div class="kids" style="grid-template-columns:repeat(${Math.max(kids.length,1)},minmax(0,1fr))">${kids.map(x=>`<button class="kid" data-kid="${esc(x.id)}" aria-pressed="${x.id===k.id}"><b>${esc(x.name)}</b><span>${esc(LV[x.lv].name)} 과정</span></button>`).join('')}</div>
+  <div class="rowlink">${sbUser?`<span class="note" style="margin:0">${isAdmin()?'관리자 · 모든 아이 보기':'내 기록만 보여요'}</span>`:''}${!sbUser||isAdmin()?`<button class="lnk" data-act="kids">${sbUser?'과정 바꾸기':'이름·학년 바꾸기'}</button>`:''}${sbUser?'<button class="lnk" data-act="logout">로그아웃</button>':''}</div>
   <div class="modes">
    <button class="mode c" data-act="topics"><div><h2>연산</h2><p>학습지를 고르고 시작 → 제출, 틀린 문제는 오답 수정까지</p></div><div class="eg">${esc(TOP[k.lv][0].eg)} …</div></button>
    <button class="mode w" data-act="word"><div><h2>문장제</h2><p>끊고, 동그라미·밑줄 치고, 말로 식을 세운 다음 숫자로</p></div><div class="eg">${WN[k.lv]}문제 한 세트</div></button>
@@ -670,7 +694,7 @@ async function leave(){
  if((phase==='run'||phase==='fix')){const {r}=await modal(`<p>${phase==='run'&&!S.runs.length?'지금 그만두면 이 학습지는 기록되지 않아요.':'지금 그만두면 이번 오답 수정은 기록되지 않아요.'}<br>그만둘까요?</p>`,[{t:'계속 풀기',cls:'btn'},{t:'그만두기'}]);if(r!==1)return}
  stopTimer();S=null;F=null;phase='ready';view='home';render();window.scrollTo(0,0)}
 async function editKids(){
- const {r,box}=await modal(`<h2 style="font-size:24px;margin-bottom:10px">이름·학년 바꾸기</h2>${kids.map((x,i)=>`<label><input id="kn${i}" value="${esc(x.name)}" maxlength="12" aria-label="이름 ${i+1}"><select id="kl${i}" aria-label="과정 ${i+1}">${Object.keys(LV).map(l=>`<option value="${l}" ${x.lv===l?'selected':''}>${LV[l].name}</option>`).join('')}</select></label>`).join('')}`,[{t:'취소'},{t:'저장',cls:'btn'}]);
+ const {r,box}=await modal(`<h2 style="font-size:24px;margin-bottom:10px">${sb?'과정 바꾸기':'이름·학년 바꾸기'}</h2>${sb?'<p class="note">이름은 체크리스트 앱의 아이 명단을 따라요.</p>':''}${kids.map((x,i)=>`<label><input id="kn${i}" value="${esc(x.name)}" maxlength="12" aria-label="이름 ${i+1}" ${sb?'readonly':''}><select id="kl${i}" aria-label="과정 ${i+1}">${Object.keys(LV).map(l=>`<option value="${l}" ${x.lv===l?'selected':''}>${LV[l].name}</option>`).join('')}</select></label>`).join('')}`,[{t:'취소'},{t:'저장',cls:'btn'}]);
  if(r!==1)return;kids=kids.map((x,i)=>({id:x.id,name:(box.querySelector('#kn'+i).value.trim()||x.name).slice(0,12),lv:box.querySelector('#kl'+i).value}));saveKids();render()}
 app.addEventListener('click',e=>{
  const t=e.target;let b;
@@ -701,7 +725,8 @@ app.addEventListener('click',e=>{
  else if(a==='word'){newWord();window.scrollTo(0,0)}
  else if(a==='kids')editKids();
  else if(a==='logout'){sb&&sb.auth.signOut()}
- else if(a==='signup')signup();
+ else if(a==='google')googleLogin();
+ else if(a==='recheck'){me=null;view='boot';render();sbLoad()}
  else if(a==='leave')leave();
  else if(a==='start'){if(view==='calc')startCalc();else if(phase==='ready'){phase='run';startTimer();renderWord()}}
  else if(a==='submit'){view==='calc'?submitCalc():submitWord()}
