@@ -189,6 +189,7 @@ canvas#cv.on{pointer-events:auto;touch-action:none}
 .login label{display:grid;gap:4px;margin:12px 0;font-weight:700}
 .login input{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
 .rowlink{gap:12px}
+.ext{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:12px 16px;color:var(--ink);text-decoration:none;margin:6px 0 0}.ext b{font-family:Jua;font-weight:400;font-size:21px}.ext span{color:var(--mute);font-size:14px}
 .goal{margin-top:10px;font-size:15px;font-weight:700}
 .gbar{height:12px;border-radius:999px;background:rgba(0,0,0,.12);overflow:hidden;margin-top:6px}.gbar i{display:block;height:100%;background:#1f1c15;border-radius:999px}
 .path{display:grid;gap:8px;margin:16px 0 30px}
@@ -554,6 +555,7 @@ function renderHome(){
    <button class="mode t" data-act="think"><div><h2>최상위 사고력</h2><p>하루에 한 문제, 깊이 생각해서 풀어요</p></div><div class="eg">${thinkToday?(thinkToday.stamp==='100'||thinkToday.stamp==='오답제출'?'오늘 문제 해결 ✓':'오늘 문제 다시 보기'):'오늘의 1문제'}</div></button>
    <button class="mode w" data-act="word"><div><h2>문장제</h2><p>끊고, 동그라미·밑줄 치고, 말로 식을 세운 다음 숫자로</p></div><div class="eg">${WN[k.lv]}문제 한 세트</div></button>
   </div>
+  <a class="ext" href="https://www.11math.com/calc" target="_blank" rel="noopener"><b>일일수학(11math) 연산문제지 ↗</b><span>${({k7:'1학년',g3:'3학년',g5:'5학년'})[k.lv]} 문제지를 골라 보거나 인쇄해요 · 새 창에서 열려요</span></a>
   <section>
    <div class="sec-h"><h2>${esc(k.name)}의 주간 학습 현황</h2>
     <div class="tabs">${[2,1,0].map(w=>`<button data-week="${w}" aria-pressed="${week===w}">${w===0?'이번 주':w===1?'지난주':'2주 전'}</button>`).join('')}</div></div>
