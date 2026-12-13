@@ -252,8 +252,12 @@ const dayOf=str=>{const [y,m,d]=str.split('-').map(Number);return DAYS[(new Date
 const fmtNum=v=>{if(Number.isInteger(v))return String(v);const r=Math.round(v*1000)/1000;return String(r)};
 
 /* ---------- levels & kids ---------- */
-const LV={k7:{name:'7살',short:'7살'},g3:{name:'초등 3학년',short:'초3'},g5:{name:'초등 5학년',short:'초5'}};
-const DEF_KIDS=[{id:'a',name:'막내',lv:'k7'},{id:'b',name:'둘째',lv:'g3'},{id:'c',name:'첫째',lv:'g5'}];
+const LV={g1:{name:'초등 1학년',short:'초1'},g2:{name:'초등 2학년',short:'초2'},g3:{name:'초등 3학년',short:'초3'},g4:{name:'초등 4학년',short:'초4'},g5:{name:'초등 5학년',short:'초5'},g6:{name:'초등 6학년',short:'초6'},k7:{name:'7살',short:'7살'}};
+const LVSEL=['g1','g2','g3','g4','g5','g6'];
+const normLv=l=>l==='k7'?'g1':LVSEL.includes(l)?l:'g3';
+/* 문장제·사고력 문제는 세 묶음(저·중·고학년)으로 */
+const band=l=>({g1:'k7',g2:'k7',k7:'k7',g3:'g3',g4:'g3',g5:'g5',g6:'g5'})[l]||'g3';
+const DEF_KIDS=[{id:'a',name:'막내',lv:'g1'},{id:'b',name:'둘째',lv:'g3'},{id:'c',name:'첫째',lv:'g5'}];
 let kids=clone(DEF_KIDS);
 let kidId=lsGet('mm.kid')||'a';
 const kidOf=id=>kids.find(k=>k.id===id)||kids[0];
@@ -282,21 +286,61 @@ function mixedOp(op,carry){for(let t=0;t<800;t++){const[n1,d1]=fracPick(2,9),[n2
   if(op==='+'){if((f1+f2>=1)!==carry)continue;const[n,d]=f2_((w1*d1+n1)*d2+(w2*d2+n2)*d1,d1*d2);return Fr(`${w1} ${n1}/${d1} + ${w2} ${n2}/${d2} =`,n,d)}
   if(w1<=w2)continue;if((f1<f2)!==carry||f1===f2)continue;const[n,d]=f2_((w1*d1+n1)*d2-(w2*d2+n2)*d1,d1*d2);return Fr(`${w1} ${n1}/${d1} − ${w2} ${n2}/${d2} =`,n,d)}return Fr('1 1/2 + 1 1/3 =',17,6)}
 const f2_=(n,d)=>{const g=gcd(n,d);return[n/g,d/g]};
+/* ---- 1~6학년 단계: 학년별 1·2학기 교육과정 단원 순서. 문제와 정답은 모두 여기서 직접 만든다 ---- */
+const Frn=(q,n,d)=>Object.assign(Fr(q,n,d),{nr:true});
+const dstr=(n,s)=>String(+(n/s).toFixed(6));
+const tens=k=>k===1?10:k===2?100:1000;
+const T1=(id,name,eg,gen,o)=>Object.assign({id,name,eg,gen},o||{});
+const noCarry2=(a,b)=>a%10+b%10<10&&a+b<100;
+const pr=(lo,hi)=>{let d,n;do{d=ri(lo,hi);n=ri(1,d-1)}while(gcd(n,d)!==1);return[n,d]};
+const mixT=(w,n,d)=>`${w} ${n}/${d}`;
+const DEC=s=>Object.assign(s,{dec:true});
 const TOP={
-k7:[ /* 1학년 1학기 덧셈과 뺄셈 → 1학년 2학기 */
- {id:'k_split',name:'두 수로 가르기',eg:'7 ▶ 3, □',gen(){const n=ri(2,9),a=ri(1,n-1);return I(`${n} ▶ ${a}, □`,n-a)}},
- {id:'k_join',name:'두 수 모으기',eg:'3, 4 ▶ □',gen(){const a=ri(1,8),b=ri(1,9-a);return I(`${a}, ${b} ▶ □`,a+b)}},
- {id:'k_add9',name:'몇 + 몇 (합이 9 이하)',eg:'3 + 5',gen(){const a=ri(1,8),b=ri(1,9-a);return I(`${a} + ${b} =`,a+b)}},
- {id:'k_sub9',name:'몇 − 몇',eg:'8 − 3',gen(){const a=ri(2,9),b=ri(1,a);return I(`${a} − ${b} =`,a-b)}},
- {id:'k_rel1',name:'덧셈과 뺄셈의 관계',eg:'3 + 4 = 7 → 7 − 3 = □',gen(){const a=ri(1,8),b=ri(1,9-a),c=a+b;return Math.random()<.5?I(`${a} + ${b} = ${c} → ${c} − ${a} = □`,b):I(`${a} + ${b} = ${c} → ${c} − ${b} = □`,a)}},
- {id:'k_rel2',name:'뺄셈과 덧셈의 관계',eg:'7 − 3 = 4 → 3 + □ = 7',gen(){const c=ri(2,9),a=ri(1,c-1),b=c-a;return I(`${c} − ${a} = ${b} → ${a} + □ = ${c}`,b)}},
- {id:'k_box',name:'□ 안의 수 찾기',eg:'4 + □ = 9',gen(){const c=ri(2,9),a=ri(1,c-1);return Math.random()<.5?I(`${a} + □ = ${c}`,c-a):I(`${c} − □ = ${a}`,c-a)}},
- {id:'m10',name:'10 만들기',n:12,eg:'7 + □ = 10',gen(){const a=ri(1,9);return I(`${a} + □ = 10`,10-a)}},
- {id:'a20',name:'받아올림 있는 덧셈 (20까지)',n:12,eg:'8 + 5',gen(){const a=ri(2,9),b=ri(11-a,9);return I(`${a} + ${b} =`,a+b)}},
- {id:'s20',name:'받아내림 있는 뺄셈 (20까지)',n:12,eg:'13 − 6',gen(){const a=ri(11,18),b=ri(a-9,9);return I(`${a} − ${b} =`,a-b)}},
- {id:'a3n',name:'세 수 더하기',n:10,eg:'2 + 3 + 4',gen(){const a=ri(1,5),b=ri(1,5),c=ri(1,5);return I(`${a} + ${b} + ${c} =`,a+b+c)}}
+g1:[ /* 1학년 1학기 3. 덧셈과 뺄셈 → 2학기 2·4·6. 덧셈과 뺄셈 */
+ T1('k_split','두 수로 가르기','7 ▶ 3, □',()=>{const n=ri(2,9),a=ri(1,n-1);return I(`${n} ▶ ${a}, □`,n-a)}),
+ T1('k_join','두 수 모으기','3, 4 ▶ □',()=>{const a=ri(1,8),b=ri(1,9-a);return I(`${a}, ${b} ▶ □`,a+b)}),
+ T1('k_add9','몇 + 몇 (합이 9 이하)','3 + 5',()=>{const a=ri(1,8),b=ri(1,9-a);return I(`${a} + ${b} =`,a+b)}),
+ T1('k_sub9','몇 − 몇','8 − 3',()=>{const a=ri(2,9),b=ri(1,a);return I(`${a} − ${b} =`,a-b)}),
+ T1('k_rel1','덧셈과 뺄셈의 관계','3 + 4 = 7 → 7 − 3 = □',()=>{const a=ri(1,8),b=ri(1,9-a),c=a+b;return Math.random()<.5?I(`${a} + ${b} = ${c} → ${c} − ${a} = □`,b):I(`${a} + ${b} = ${c} → ${c} − ${b} = □`,a)}),
+ T1('k_rel2','뺄셈과 덧셈의 관계','7 − 3 = 4 → 3 + □ = 7',()=>{const c=ri(2,9),a=ri(1,c-1),b=c-a;return I(`${c} − ${a} = ${b} → ${a} + □ = ${c}`,b)}),
+ T1('k_box','□ 안의 수 찾기','4 + □ = 9',()=>{const c=ri(2,9),a=ri(1,c-1);return Math.random()<.5?I(`${a} + □ = ${c}`,c-a):I(`${c} − □ = ${a}`,c-a)}),
+ T1('g1_t1','몇십 + 몇','30 + 5',()=>{const a=r10(1,9),b=ri(1,9);return Math.random()<.5?I(`${a} + ${b} =`,a+b):I(`${b} + ${a} =`,a+b)}),
+ T1('g1_t2','몇십 몇 + 몇 (받아올림 없음)','34 + 5',()=>{let a,b;do{a=ri(11,98);b=ri(1,9)}while(a%10+b>9);return I(`${a} + ${b} =`,a+b)}),
+ T1('g1_t3','몇십 + 몇십','30 + 40',()=>{const a=ri(1,8),b=ri(1,9-a);return I(`${a*10} + ${b*10} =`,(a+b)*10)}),
+ T1('g1_t4','몇십 몇 + 몇십 몇 (받아올림 없음)','23 + 45',()=>{let a,b;do{a=ri(11,88);b=ri(11,88)}while(!noCarry2(a,b));return I(`${a} + ${b} =`,a+b)}),
+ T1('g1_t5','몇십 − 몇십','70 − 30',()=>{const a=ri(2,9),b=ri(1,a-1);return I(`${a*10} − ${b*10} =`,(a-b)*10)}),
+ T1('g1_t6','몇십 몇 − 몇 (받아내림 없음)','47 − 5',()=>{let a,b;do{a=ri(11,99);b=ri(1,9)}while(a%10<b);return I(`${a} − ${b} =`,a-b)}),
+ T1('g1_t7','몇십 몇 − 몇십 몇 (받아내림 없음)','68 − 25',()=>{let a,b;do{a=ri(21,99);b=ri(11,a-1)}while(borrows(a,b)>0);return I(`${a} − ${b} =`,a-b)}),
+ T1('g1_t8','두 자리 수 덧셈과 뺄셈의 관계','23 + 45 = 68 → 68 − 23 = □',()=>{let a,b;do{a=ri(11,88);b=ri(11,88)}while(!noCarry2(a,b));const c=a+b;return pick([I(`${a} + ${b} = ${c} → ${c} − ${a} = □`,b),I(`${c} − ${b} = ${a} → ${a} + □ = ${c}`,b)])}),
+ T1('g1_3a','세 수의 덧셈 (합이 9 이하)','2 + 3 + 4',()=>{const a=ri(1,5),b=ri(1,8-a),c=ri(1,9-a-b);return I(`${a} + ${b} + ${c} =`,a+b+c)}),
+ T1('g1_3s','세 수의 뺄셈','9 − 3 − 2',()=>{const a=ri(3,9),b=ri(1,a-1),c=ri(0,a-b);return I(`${a} − ${b} − ${c} =`,a-b-c)}),
+ T1('g1_3m','세 수의 덧셈과 뺄셈','5 + 3 − 4',()=>{const a=ri(1,8),b=ri(1,9-a),c=ri(1,a+b);return Math.random()<.5?I(`${a} + ${b} − ${c} =`,a+b-c):(()=>{const x=ri(2,9),y=ri(1,x),z=ri(0,9-(x-y));return I(`${x} − ${y} + ${z} =`,x-y+z)})()}),
+ T1('g1_10s','10을 두 수로 가르기','10 ▶ 3, □',()=>{const a=ri(1,9);return I(`10 ▶ ${a}, □`,10-a)}),
+ T1('m10','10이 되도록 모으기','7 + □ = 10',()=>{const a=ri(1,9);return Math.random()<.5?I(`${a} + □ = 10`,10-a):I(`□ + ${a} = 10`,10-a)}),
+ T1('g1_10m','10에서 빼기','10 − 4',()=>{const a=ri(1,9);return I(`10 − ${a} =`,10-a)}),
+ T1('g1_10t','합이 10이 되는 세 수의 덧셈','6 + 4 + 5',()=>{const a=ri(1,9),c=ri(1,9);return Math.random()<.5?I(`${a} + ${10-a} + ${c} =`,10+c):I(`${c} + ${a} + ${10-a} =`,10+c)}),
+ T1('a20','몇 + 몇 (받아올림 있음)','8 + 5',()=>{const a=ri(2,9),b=ri(11-a,9);return I(`${a} + ${b} =`,a+b)}),
+ T1('g1_3c','몇 + 몇 + 몇 (받아올림 있음)','6 + 5 + 4',()=>{let a,b,c;do{a=ri(1,9);b=ri(1,9);c=ri(1,9)}while(a+b+c<11||a+b+c>20);return I(`${a} + ${b} + ${c} =`,a+b+c)}),
+ T1('s20','십몇 − 몇 (받아내림 있음)','13 − 6',()=>{const a=ri(11,18),b=ri(a-9,9);return I(`${a} − ${b} =`,a-b)}),
+ T1('g1_3b','십몇 − 몇 − 몇','15 − 7 − 3',()=>{const a=ri(11,18),b=ri(a-9,9),c=ri(1,a-b);return I(`${a} − ${b} − ${c} =`,a-b-c)}),
+ T1('g1_mx','몇 + 몇 / 십몇 − 몇 섞어서','8 + 6 / 14 − 9',()=>Math.random()<.5?(()=>{const a=ri(2,9),b=ri(11-a,9);return I(`${a} + ${b} =`,a+b)})():(()=>{const a=ri(11,18),b=ri(a-9,9);return I(`${a} − ${b} =`,a-b)})())
 ],
-g3:[ /* 3학년 1학기: 1. 덧셈과 뺄셈 → 3. 나눗셈 → 4. 곱셈, 그다음 2학기 */
+g2:[ /* 2학년 1학기 3. 덧셈과 뺄셈 → 2학기 2. 곱셈구구 */
+ T1('g2_a1','몇십 몇 + 몇 (받아올림)','47 + 6',()=>{let a,b;do{a=ri(11,89);b=ri(2,9)}while(a%10+b<10||a+b>=100);return I(`${a} + ${b} =`,a+b)}),
+ T1('g2_a2','몇십 몇 + 몇십 몇 (받아올림 1번)','38 + 27',()=>{let a,b;do{a=ri(11,88);b=ri(11,88)}while(a%10+b%10<10||a+b>=100);return I(`${a} + ${b} =`,a+b)}),
+ T1('g2_a3','몇십 몇 + 몇십 몇 (받아올림 2번)','76 + 58',()=>addC(11,99,11,99,2)),
+ T1('g2_s1','몇십 몇 − 몇 (받아내림)','52 − 7',()=>{let a,b;do{a=ri(20,99);b=ri(2,9)}while(a%10>=b);return I(`${a} − ${b} =`,a-b)}),
+ T1('g2_s2','몇십 몇 − 몇십 몇 (받아내림)','63 − 28',()=>subB(30,99,11,89,1)),
+ T1('g2_pm1','몇십 몇 ± 몇','47 + 6 / 52 − 7',()=>Math.random()<.5?(()=>{let a,b;do{a=ri(11,89);b=ri(2,9)}while(a+b>=100);return I(`${a} + ${b} =`,a+b)})():(()=>{const a=ri(20,99),b=ri(2,9);return I(`${a} − ${b} =`,a-b)})()),
+ T1('g2_pm2','몇십 몇 ± 몇십 몇','38 + 27 / 63 − 28',()=>Math.random()<.5?addC(11,88,11,88,null):subB(30,99,11,89,null)),
+ T1('g2_3a','세 수 계산 (몇십 몇 ± 몇 ± 몇)','36 + 7 − 5',()=>{for(;;){const a=ri(15,85),b=ri(2,9),c=ri(2,9);const k=ri(0,3);const q=[`${a} + ${b} + ${c}`,`${a} − ${b} − ${c}`,`${a} + ${b} − ${c}`,`${a} − ${b} + ${c}`][k];const v=calcStr(q);if(v>=0&&v<100)return I(q+' =',v)}}),
+ T1('g2_3b','세 수 계산 (몇십 몇끼리)','45 + 28 − 19',()=>{for(;;){const a=ri(11,89),b=ri(11,60),c=ri(11,60);const q=pick([`${a} + ${b} − ${c}`,`${a} − ${b} + ${c}`,`${a} + ${b} + ${c}`,`${a} − ${b} − ${c}`]);const v=calcStr(q);if(v>=0&&v<200)return I(q+' =',v)}}),
+ T1('g2_t1','2, 5, 3, 4의 단','4 × 7',()=>{const a=pick([2,5,3,4]),b=ri(1,9);return I(`${a} × ${b} =`,a*b)}),
+ T1('g2_t2','6, 7, 8, 9의 단','8 × 6',()=>{const a=pick([6,7,8,9]),b=ri(1,9);return I(`${a} × ${b} =`,a*b)}),
+ T1('tab','곱셈구구 섞어서 (1의 단, 0의 단 포함)','7 × 0',()=>{const a=ri(0,9),b=ri(0,9);return I(`${a} × ${b} =`,a*b)}),
+ T1('g2_t4','곱셈구구에서 □ 찾기','6 × □ = 42',()=>{const a=ri(2,9),b=ri(1,9);return Math.random()<.5?I(`${a} × □ = ${a*b}`,b):I(`□ × ${a} = ${a*b}`,b)})
+],
+g3:[ /* 3학년 1학기: 1. 덧셈과 뺄셈 → 3. 나눗셈 → 4. 곱셈 → 2학기 1. 곱셈, 2. 나눗셈, 4. 분수 */
  {id:'g3_a00',name:'몇백 · 몇백 몇십의 덧셈',eg:'230 + 450',gen(){for(;;){const a=Math.random()<.4?ri(1,8)*100:r10(10,89),b=Math.random()<.4?ri(1,8)*100:r10(10,89);if(a+b<1000&&carries(a,b)===0)return I(`${a} + ${b} =`,a+b)}}},
  {id:'g3_a0',name:'세 자리 수 덧셈 (받아올림 없음)',eg:'324 + 152',gen(){return addC(101,888,101,888,0)}},
  {id:'g3_a1',name:'세 자리 수 덧셈 (받아올림 1번)',eg:'358 + 127',gen(){return addC(101,888,101,888,1)}},
@@ -321,12 +365,52 @@ g3:[ /* 3학년 1학기: 1. 덧셈과 뺄셈 → 3. 나눗셈 → 4. 곱셈, 그
  {id:'g3_mu',name:'몇십 몇 × 몇 (일의 자리 올림)',eg:'27 × 3',gen(){return mul1((u,t)=>u&&!t)}},
  {id:'g3_mut',name:'몇십 몇 × 몇 (올림 두 번)',eg:'68 × 7',gen(){return mul1((u,t)=>u&&t)}},
  {id:'m21',name:'몇십 몇 × 몇 (종합)',eg:'47 × 6',gen(){const a=ri(12,98),b=ri(2,9);return I(`${a} × ${b} =`,a*b)}},
- {id:'m31',name:'(세 자리 수) × (한 자리 수)',n:10,eg:'318 × 4',gen(){const a=ri(102,987),b=ri(2,9);return I(`${a} × ${b} =`,a*b)}},
+ T1('g3_m31a','세 자리 수 × 한 자리 수 (올림 없음)','213 × 3',()=>{const b=ri(2,4);const dg=()=>ri(0,Math.floor(9/b));const a=ri(1,Math.floor(9/b))*100+dg()*10+dg();return I(`${a} × ${b} =`,a*b)}),
+ {id:'m31',name:'세 자리 수 × 한 자리 수 (올림 있음)',n:10,eg:'318 × 4',gen(){const a=ri(102,987),b=ri(2,9);return I(`${a} × ${b} =`,a*b)}},
+ T1('g3_m1010','몇십 × 몇십','30 × 40',()=>{const a=r10(1,9),b=r10(1,9);return I(`${a} × ${b} =`,a*b)}),
+ T1('g3_m2t','두 자리 수 × 몇십','23 × 40',()=>{const a=ri(11,99),b=r10(2,9);return Math.random()<.5?I(`${a} × ${b} =`,a*b):I(`${b} × ${a} =`,a*b)}),
  {id:'m22',name:'(두 자리 수) × (두 자리 수)',n:8,eg:'36 × 47',gen(){const a=ri(12,98),b=ri(12,98);return I(`${a} × ${b} =`,a*b)}},
+ T1('g3_q1','몇십 ÷ 몇','60 ÷ 3',()=>{const b=ri(2,9),k=ri(1,Math.floor(9/b));return I(`${b*k*10} ÷ ${b} =`,k*10)}),
+ T1('g3_q2','몇십 몇 ÷ 몇 (내림 없음)','48 ÷ 4',()=>{const b=ri(2,4),x=ri(1,Math.floor(9/b)),y=ri(0,Math.floor(9/b));return I(`${b*x*10+b*y} ÷ ${b} =`,x*10+y)}),
+ T1('g3_q3','몇십 몇 ÷ 몇 (내림 있음, 나머지 없음)','72 ÷ 4',()=>{for(;;){const b=ri(2,9),q=ri(10,49),dd=b*q;if(dd<100&&Math.floor(dd/10)%b)return I(`${dd} ÷ ${b} =`,q)}}),
  {id:'d21',name:'(두 자리 수) ÷ (한 자리 수) 나머지',n:8,eg:'77 ÷ 4',gen(){const dv=ri(2,9);return DR(ri(Math.max(10,dv*2),99),dv)}},
- {id:'d31',name:'(세 자리 수) ÷ (한 자리 수)',n:8,eg:'538 ÷ 6',gen(){return DR(ri(100,999),ri(2,9))}}
+ {id:'d31',name:'(세 자리 수) ÷ (한 자리 수)',n:8,eg:'538 ÷ 6',gen(){return DR(ri(100,999),ri(2,9))}},
+ T1('g3_fr1','대분수를 가분수로','2 1/3 = □/3',()=>{const[n,d]=pr(2,9),w=ri(1,5);return I(`${mixT(w,n,d)} = □/${d}`,w*d+n)}),
+ T1('g3_fr2','가분수를 대분수로','7/3 = □ 1/3',()=>{const[n,d]=pr(2,9),w=ri(1,5),N=w*d+n;return Math.random()<.5?I(`${N}/${d} = □ ${n}/${d}`,w):I(`${N}/${d} = ${w} □/${d}`,n)}),
+ T1('g3_fr3','어떤 수의 분수만큼','12의 2/3',()=>{const[n,d]=pr(2,9),k=ri(2,9);return I(`${d*k}의 ${n}/${d} =`,n*k)})
 ],
-g5:[ /* 5학년 1학기: 1. 자연수의 혼합 계산 → 2. 약수와 배수 → 4. 약분과 통분 → 5. 분수의 덧셈과 뺄셈, 그다음 2학기 */
+g4:[ /* 4학년 1학기 3. 곱셈과 나눗셈 → 2학기 1. 분수의 덧셈과 뺄셈, 3. 소수의 덧셈과 뺄셈 */
+ T1('g4_m1','두 자리 수 × 몇백, 몇천','34 × 200',()=>{const a=ri(11,99),b=ri(2,9)*pick([100,1000]);return I(`${a} × ${b} =`,a*b)}),
+ T1('g4_m2','몇백, 몇천의 곱','300 × 40',()=>{const a=ri(1,9)*pick([10,100,1000]),b=ri(2,9)*pick([10,100]);return I(`${a} × ${b} =`,a*b)}),
+ T1('g4_m3','세 자리 수 × 두 자리 수','326 × 47',()=>{const a=ri(102,987),b=ri(12,98);return I(`${a} × ${b} =`,a*b)}),
+ T1('g4_m4','네 자리 수 × 두 자리 수','2408 × 36',()=>{const a=ri(1002,9876),b=ri(12,98);return I(`${a} × ${b} =`,a*b)}),
+ T1('g4_m5','세 수의 곱셈','12 × 5 × 4',()=>{const a=ri(2,25),b=ri(2,9),c=ri(2,9);return I(`${a} × ${b} × ${c} =`,a*b*c)}),
+ T1('g4_d1','몇십으로 나누기 (나머지 없음)','240 ÷ 30',()=>{const d=ri(1,9)*10,q=ri(2,9);return I(`${d*q} ÷ ${d} =`,q)}),
+ T1('g4_d2','몇십으로 나누기 (나머지 있음)','257 ÷ 30',()=>{const d=ri(2,9)*10;for(;;){const dd=ri(d+1,d*10-1);if(dd%d)return DR(dd,d)}}),
+ T1('g4_d3','두 자리 수 ÷ 두 자리 수 (나머지 없음)','84 ÷ 21',()=>{let d,q;do{d=ri(11,49);q=ri(2,9)}while(d*q>99);return I(`${d*q} ÷ ${d} =`,q)}),
+ T1('g4_d4','두 자리 수 ÷ 두 자리 수 (나머지 있음)','89 ÷ 23',()=>{for(;;){const d=ri(11,49),dd=ri(d+1,99);if(dd%d)return DR(dd,d)}}),
+ T1('g4_d5','세 자리 수 ÷ 두 자리 수 (나머지 없음)','336 ÷ 42',()=>{let d,q;do{d=ri(12,99);q=ri(2,9)}while(d*q<100);return I(`${d*q} ÷ ${d} =`,q)}),
+ T1('g4_d6','세 자리 수 ÷ 두 자리 수 (몫이 한 자리, 나머지 있음)','350 ÷ 47',()=>{for(;;){const d=ri(12,99),dd=ri(Math.max(100,d+1),Math.min(999,d*10-1));if(dd%d)return DR(dd,d)}}),
+ T1('d2','세 자리 수 ÷ 두 자리 수 (몫이 두 자리)','35)210',()=>{const dv=ri(11,49);return DR(ri(dv*10,999),dv)}),
+ T1('g4_f1','분모가 같은 진분수의 덧셈 (합이 진분수)','2/7 + 3/7',()=>{const d=ri(3,12),a=ri(1,d-2),b=ri(1,d-1-a);return Frn(`${a}/${d} + ${b}/${d} =`,a+b,d)}),
+ T1('g4_f2','분모가 같은 진분수의 덧셈 (합이 가분수)','5/7 + 4/7',()=>{const d=ri(3,12);let a,b;do{a=ri(1,d-1);b=ri(1,d-1)}while(a+b<=d);return Frn(`${a}/${d} + ${b}/${d} =`,a+b,d)}),
+ T1('g4_f3','분모가 같은 대분수의 덧셈 (받아올림 없음)','1 2/7 + 2 3/7',()=>{const d=ri(3,12),a=ri(1,d-2),b=ri(1,d-1-a),w1=ri(1,5),w2=ri(1,5);return Frn(`${mixT(w1,a,d)} + ${mixT(w2,b,d)} =`,(w1+w2)*d+a+b,d)}),
+ T1('g4_f4','분모가 같은 대분수의 덧셈 (받아올림 있음)','2 5/7 + 1 4/7',()=>{const d=ri(3,12);let a,b;do{a=ri(1,d-1);b=ri(1,d-1)}while(a+b<=d);const w1=ri(1,5),w2=ri(1,5);return Frn(`${mixT(w1,a,d)} + ${mixT(w2,b,d)} =`,(w1+w2)*d+a+b,d)}),
+ T1('g4_f5','분모가 같은 진분수의 뺄셈','5/8 − 2/8',()=>{const d=ri(3,12),a=ri(2,d-1),b=ri(1,a-1);return Frn(`${a}/${d} − ${b}/${d} =`,a-b,d)}),
+ T1('g4_f6','자연수 − 진분수','3 − 2/5',()=>{const d=ri(3,12),a=ri(1,d-1),w=ri(1,6);return Frn(`${w} − ${a}/${d} =`,w*d-a,d)}),
+ T1('g4_f7','분모가 같은 대분수의 뺄셈 (받아내림 없음)','3 5/8 − 1 2/8',()=>{const d=ri(3,12),a=ri(2,d-1),b=ri(1,a-1),w1=ri(2,7),w2=ri(1,w1-1);return Frn(`${mixT(w1,a,d)} − ${mixT(w2,b,d)} =`,(w1-w2)*d+a-b,d)}),
+ T1('g4_f8','분모가 같은 대분수의 뺄셈 (받아내림 있음)','4 2/8 − 1 5/8',()=>{const d=ri(3,12),a=ri(1,d-2),b=ri(a+1,d-1),w1=ri(2,7),w2=ri(1,w1-1);return Frn(`${mixT(w1,a,d)} − ${mixT(w2,b,d)} =`,(w1-w2)*d+a-b,d)}),
+ T1('g4_f9','대분수와 진분수의 덧셈·뺄셈','2 3/7 + 5/7',()=>{const d=ri(3,12),a=ri(1,d-1),b=ri(1,d-1),w=ri(1,6);return Math.random()<.5?Frn(`${mixT(w,a,d)} + ${b}/${d} =`,w*d+a+b,d):Frn(`${mixT(w,a,d)} − ${b}/${d} =`,w*d+a-b,d)}),
+ DEC(T1('g4_s1','소수 한 자리 수의 덧셈','0.4 + 0.3',()=>{const a=ri(1,9),b=ri(1,9);return Dc(`${dstr(a,10)} + ${dstr(b,10)} =`,(a+b)/10)})),
+ DEC(T1('g4_s2','소수 두 자리 수 범위의 덧셈','0.45 + 0.3',()=>{const a=ri(11,99),b=ri(1,99);return Dc(`${dstr(a,100)} + ${dstr(b,100)} =`,(a+b)/100)})),
+ DEC(T1('g4_s3','자연수가 있는 소수 두 자리 수의 덧셈','2.45 + 3.78',()=>{const a=ri(101,999),b=ri(101,999);return Dc(`${dstr(a,100)} + ${dstr(b,100)} =`,(a+b)/100)})),
+ DEC(T1('g4_s4','소수 세 자리 수 범위의 덧셈','1.256 + 3.47',()=>{const a=ri(1001,9999),b=ri(11,999)*10;return Dc(`${dstr(a,1000)} + ${dstr(b,1000)} =`,(a+b)/1000)})),
+ DEC(T1('g4_s5','소수 한 자리 수의 뺄셈','0.9 − 0.4',()=>{const a=ri(2,99),b=ri(1,a-1);return Dc(`${dstr(a,10)} − ${dstr(b,10)} =`,(a-b)/10)})),
+ DEC(T1('g4_s6','소수 두 자리 수 범위의 뺄셈','0.72 − 0.35',()=>{const a=ri(20,99),b=ri(1,a-1);return Dc(`${dstr(a,100)} − ${dstr(b,100)} =`,(a-b)/100)})),
+ DEC(T1('g4_s7','자연수가 있는 소수 두 자리 수의 뺄셈','5.32 − 2.67',()=>{const a=ri(200,999),b=ri(101,a-1);return Dc(`${dstr(a,100)} − ${dstr(b,100)} =`,(a-b)/100)})),
+ DEC(T1('g4_s8','소수 세 자리 수 범위의 뺄셈','4.2 − 1.375',()=>{const a=ri(200,999)*10,b=ri(1001,a-1);return Dc(`${dstr(a,1000)} − ${dstr(b,1000)} =`,(a-b)/1000)}))
+],
+g5:[ /* 5학년 1학기: 혼합 계산 → 약수와 배수 → 약분과 통분 → 분수의 덧셈과 뺄셈 → 2학기 분수의 곱셈, 소수의 곱셈 */
  {id:'g5_x1',name:'덧셈과 뺄셈의 혼합 계산',eg:'45 − 18 + 27',gen(){return mixD(()=>{const a=ri(20,90),b=ri(5,a),c=ri(5,60);return pick([`${a} − ${b} + ${c}`,`${a} + ${c} − ${b}`,`${a} − ${b} − ${ri(1,a-b)}`])})}},
  {id:'g5_x2',name:'곱셈과 나눗셈의 혼합 계산',eg:'36 ÷ 4 × 7',gen(){return mixD(()=>{const b=ri(2,9),q=ri(2,12),c=ri(2,9);return pick([`${b*q} ÷ ${b} × ${c}`,`${c} × ${b*q} ÷ ${b}`])})}},
  {id:'g5_x3',name:'덧셈, 뺄셈, 곱셈의 혼합 계산',eg:'25 + 6 × 4 − 13',gen(){return mixD(()=>{const a=ri(10,60),b=ri(2,9),c=ri(2,9),d=ri(1,a);return pick([`${a} + ${b} × ${c} − ${d}`,`${a} − ${ri(1,Math.max(1,Math.floor(a/9)))} × ${c} + ${d}`])})}},
@@ -355,10 +439,41 @@ g5:[ /* 5학년 1학기: 1. 자연수의 혼합 계산 → 2. 약수와 배수 �
  {id:'fsub',name:'분모가 다른 분수의 뺄셈',n:8,eg:'3/4 − 1/6',gen(){let d1,d2,n1,n2;do{d1=ri(2,10);d2=ri(2,10);n1=ri(1,d1-1);n2=ri(1,d2-1)}while(d1===d2||n1*d2<=n2*d1);const[n,d]=f2(n1*d2-n2*d1,d1*d2);return Fr(`${n1}/${d1} − ${n2}/${d2} =`,n,d)}},
  {id:'g5_ms0',name:'대분수의 뺄셈 (받아내림 없음)',eg:'3 3/4 − 1 1/6',gen(){return mixedOp('−',false)}},
  {id:'g5_ms1',name:'대분수의 뺄셈 (받아내림 있음)',eg:'4 1/6 − 1 3/4',gen(){return mixedOp('−',true)}},
- {id:'fmul',name:'분수의 곱셈',n:10,eg:'3/4 × 2/9',gen(){if(Math.random()<.4){const d=ri(3,12),n=ri(1,d-1),k=ri(2,9);const[a,b]=f2(n*k,d);return Fr(`${n}/${d} × ${k} =`,a,b)}const d1=ri(2,9),d2=ri(2,9),n1=ri(1,d1-1),n2=ri(1,d2-1);const[a,b]=f2(n1*n2,d1*d2);return Fr(`${n1}/${d1} × ${n2}/${d2} =`,a,b)}},
+ T1('g5_fm1','분수 × 자연수','3/4 × 6',()=>{const[n,d]=pr(2,12),k=ri(2,9);return Fr(`${n}/${d} × ${k} =`,n*k,d)}),
+ T1('g5_fm2','자연수 × 분수','6 × 3/4',()=>{const[n,d]=pr(2,12),k=ri(2,12);return Fr(`${k} × ${n}/${d} =`,n*k,d)}),
+ T1('g5_fm3','진분수 × 진분수','3/4 × 2/9',()=>{const[n1,d1]=pr(2,9),[n2,d2]=pr(2,9);return Fr(`${n1}/${d1} × ${n2}/${d2} =`,n1*n2,d1*d2)}),
+ T1('g5_fm4','대분수 × 대분수','1 1/2 × 2 2/3',()=>{const[n1,d1]=pr(2,6),[n2,d2]=pr(2,6),w1=ri(1,3),w2=ri(1,3);return Fr(`${mixT(w1,n1,d1)} × ${mixT(w2,n2,d2)} =`,(w1*d1+n1)*(w2*d2+n2),d1*d2)}),
+ T1('g5_fm5','세 분수의 곱셈','1/2 × 2/3 × 3/5',()=>{const[a,b]=pr(2,8),[c,d]=pr(2,8),[e,f]=pr(2,8);return Fr(`${a}/${b} × ${c}/${d} × ${e}/${f} =`,a*c*e,b*d*f)}),
+ DEC(T1('g5_dm1','소수 × 자연수','1.6 × 4',()=>{const a=ri(11,99),k=ri(2,9);return Math.random()<.5?Dc(`${dstr(a,10)} × ${k} =`,a*k/10):Dc(`${k} × ${dstr(a,100)} =`,a*k/100)})),
+ DEC(T1('g5_dm2','곱의 소수점 위치','3.45 × 100',()=>{const a=ri(101,999),m=pick([10,100,1000]);return Math.random()<.5?Dc(`${dstr(a,100)} × ${m} =`,a*m/100):(()=>{const k=pick([10,100]);return Dc(`${a} × ${dstr(1,k)} =`,a/k)})()})),
  {id:'dmul',name:'소수의 곱셈',n:10,eg:'1.6 × 2.4',dec:true,gen(){const A=ri(11,99);if(Math.random()<.4){const b=ri(2,9);return Dc(`${A/10} × ${b} =`,A*b/10)}let B;do{B=ri(11,49)}while(B%10===0);return Dc(`${A/10} × ${B/10} =`,A*B/100)}},
- {id:'d2',name:'두 자리 수로 나누기',n:8,eg:'35)210',gen(){const dv=ri(11,49);return DR(ri(Math.max(100,dv*2),999),dv)}}
+ DEC(T1('g5_dm3','세 소수의 곱셈','0.2 × 1.5 × 4',()=>{const a=ri(1,9),b=ri(11,29),c=ri(2,9);return Dc(`${dstr(a,10)} × ${dstr(b,10)} × ${c} =`,a*b*c/100)}))
+],
+g6:[ /* 6학년 1학기 1. 분수의 나눗셈, 3. 소수의 나눗셈, 4. 비와 비율 → 2학기 1·2. 나눗셈, 4. 비례식과 비례배분 */
+ T1('g6_f1','분수 ÷ 자연수','4/5 ÷ 2',()=>{const[n,d]=pr(2,12),k=ri(2,9);return Fr(`${n}/${d} ÷ ${k} =`,n,d*k)}),
+ T1('g6_f2','분수와 자연수의 곱셈·나눗셈','3/4 × 6 ÷ 9',()=>{const[n,d]=pr(2,12),a=ri(2,9),b=ri(2,9);return Fr(`${n}/${d} × ${a} ÷ ${b} =`,n*a,d*b)}),
+ DEC(T1('g6_d1','소수 ÷ 자연수','7.2 ÷ 3',()=>{const k=ri(2,9),q=ri(11,99);return Dc(`${dstr(q*k,10)} ÷ ${k} =`,q/10)})),
+ DEC(T1('g6_d2','소수 ÷ 자연수 (0을 내려 계산)','3.6 ÷ 8',()=>{for(;;){const k=pick([2,4,5,8]),q=ri(11,199);if((q*k)%10===0&&(q*k)%100!==0){return Dc(`${dstr(q*k,100)} ÷ ${k} =`,q/100)}}})),
+ DEC(T1('g6_d3','자연수 ÷ 자연수 (몫을 소수로)','7 ÷ 4',()=>{for(;;){const b=pick([2,4,5,8,20,25]),a=ri(1,60);const v=a/b;if(!Number.isInteger(v)&&Math.round(v*1000)===v*1000)return Dc(`${a} ÷ ${b} =`,v)}})),
+ DEC(T1('g6_d4','자연수 ÷ 자연수 (반올림해서 소수 첫째 자리까지)','10 ÷ 3 ≈ 3.3',()=>{for(;;){const b=pick([3,6,7,9,11,12]),a=ri(5,99);if(a%b)return Dc(`${a} ÷ ${b} ≈ (소수 첫째 자리까지)`,Math.round(a/b*10)/10)}})),
+ DEC(T1('g6_r1','비율을 소수로 나타내기','3 : 4의 비율 = 0.75',()=>{const b=pick([2,4,5,10,20,25,50]),a=ri(1,b*2);return Dc(`${a} : ${b}의 비율 (소수) =`,a/b)})),
+ T1('g6_r2','백분율','3/4 = □%',()=>{const b=pick([2,4,5,10,20,25,50]),a=ri(1,b);return Math.random()<.5?I(`${a}/${b} = □%`,a*100/b):I(`${dstr(a*100/b,100)} = □%`,a*100/b)}),
+ T1('g6_q1','분모가 같은 분수의 나눗셈','6/7 ÷ 2/7',()=>{const d=ri(3,13),a=ri(1,d-1);let b;do{b=ri(1,d-1)}while(b===a);return Fr(`${a}/${d} ÷ ${b}/${d} =`,a,b)}),
+ T1('g6_q2','분모가 다른 분수의 나눗셈','3/4 ÷ 2/5',()=>{let n1,d1,n2,d2;do{[n1,d1]=pr(2,10);[n2,d2]=pr(2,10)}while(d1===d2);return Fr(`${n1}/${d1} ÷ ${n2}/${d2} =`,n1*d2,d1*n2)}),
+ T1('g6_q3','대분수의 나눗셈','2 1/3 ÷ 1 3/4',()=>{const[n1,d1]=pr(2,8),[n2,d2]=pr(2,8),w1=ri(1,4),w2=ri(1,3);return Fr(`${mixT(w1,n1,d1)} ÷ ${mixT(w2,n2,d2)} =`,(w1*d1+n1)*d2,d1*(w2*d2+n2))}),
+ DEC(T1('g6_e1','소수 한 자리 수 ÷ 소수 한 자리 수','4.8 ÷ 0.6',()=>{const b=ri(2,19),q=ri(2,15);return I(`${dstr(b*q,10)} ÷ ${dstr(b,10)} =`,q)})),
+ DEC(T1('g6_e2','소수 두 자리 수 ÷ 소수 두 자리 수','2.56 ÷ 0.32',()=>{const b=ri(11,99),q=ri(2,15);return I(`${dstr(b*q,100)} ÷ ${dstr(b,100)} =`,q)})),
+ DEC(T1('g6_e3','자릿수가 다른 두 소수의 나눗셈','5.4 ÷ 0.45',()=>{for(;;){const b=ri(11,99),q=ri(2,30);if((b*q)%10===0&&b%10)return I(`${dstr(b*q,100)} ÷ ${dstr(b,100)} =`,q)}})),
+ DEC(T1('g6_e4','자연수 ÷ 소수','12 ÷ 0.4',()=>{for(;;){const b=ri(2,25),q=ri(2,60);if((b*q)%10===0)return I(`${b*q/10} ÷ ${dstr(b,10)} =`,q)}})),
+ DEC(T1('g6_e5','소수의 나눗셈에서 나머지 구하기','몫을 자연수까지 구할 때 나머지',()=>{for(;;){const b=ri(2,9),dd=ri(30,299);const r=dd%(b*10);if(r)return Dc(`${dstr(dd,10)} ÷ ${b}의 몫을 자연수까지 구할 때 나머지 =`,r/10)}})),
+ T1('g6_e6','소수 ÷ 분수, 분수 ÷ 소수','0.6 ÷ 3/5',()=>{const x=ri(1,19),[n,d]=pr(2,9);return Math.random()<.5?Fr(`${dstr(x,10)} ÷ ${n}/${d} =`,x*d,10*n):Fr(`${n}/${d} ÷ ${dstr(x,10)} =`,n*10,d*x)}),
+ T1('g6_p1','가장 작은 자연수의 비로 나타내기','12 : 18 = 2 : □',()=>{let a,b;do{a=ri(1,9);b=ri(1,9)}while(a===b||gcd(a,b)!==1);const k=ri(2,9);return I(`${a*k} : ${b*k} = ${a} : □`,b)}),
+ T1('g6_p2','비례식에서 □ 구하기','3 : 5 = 12 : □',()=>{const a=ri(1,9),b=ri(1,9),k=ri(2,9);return pick([I(`${a} : ${b} = ${a*k} : □`,b*k),I(`${a} : ${b} = □ : ${b*k}`,a*k),I(`□ : ${b} = ${a*k} : ${b*k}`,a)])}),
+ T1('g6_p3','소수·분수가 있는 비례식','0.4 : 0.6 = 2 : □',()=>{let a,b;do{a=ri(1,9);b=ri(1,9)}while(a===b||gcd(a,b)!==1);return Math.random()<.5?I(`${dstr(a,10)} : ${dstr(b,10)} = ${a} : □`,b):I(`1/${a+1} : 1/${b+1} = ${b+1} : □`,a+1)}),
+ T1('g6_p4','비례배분','35를 3 : 4로 나누기',()=>{const a=ri(1,9),b=ri(1,9),k=ri(2,12);return Math.random()<.5?I(`${(a+b)*k}${objJo((a+b)*k)} ${a} : ${b}로 나눌 때 앞의 몫 =`,a*k):I(`${(a+b)*k}${objJo((a+b)*k)} ${a} : ${b}로 나눌 때 뒤의 몫 =`,b*k)}),
+ T1('g6_p5','연비로 비례배분','60을 1 : 2 : 3으로 나누기',()=>{const a=ri(1,5),b=ri(1,5),c=ri(1,5),k=ri(2,10);return I(`${(a+b+c)*k}${objJo((a+b+c)*k)} ${a} : ${b} : ${c}로 나눌 때 가운데 몫 =`,b*k)})
 ]};
+
 const fieldsOf=p=>p.t==='dr'?['q','r']:p.t==='fr'?['w','n','d']:['v'];
 const qText=p=>p.t==='dr'?`${p.dd} ÷ ${p.dv}`:p.q.replace(/ =$/,'');
 function isBlank(p,a){a=a||{};if(p.t==='dr')return !a.q;if(p.t==='fr')return !a.n&&!a.w;return !a.v}
@@ -369,14 +484,14 @@ function okAns(p,a){a=a||{};
  if(p.t==='fr'){const[tn,td]=p.a;const w=+(a.w||0);
    if(!a.n&&!a.d)return !!a.w&&td===1&&w===tn;
    if(!a.n||!a.d)return false;const n=+a.n,d=+a.d;if(!d)return false;
-   if(gcd(n,d)!==1)return false;if(w>0&&n>=d)return false;
+   if(!p.nr&&gcd(n,d)!==1)return false;if(w>0&&n>=d)return false;
    return (w*d+n)*td===tn*d}
  return false}
 function ansText(p){if(p.t==='dr')return `몫 ${p.a[0]}, 나머지 ${p.a[1]}`;if(p.t==='fr'){const[n,d]=p.a;if(d===1)return String(n);const w=Math.floor(n/d);return w?`${w} ${n%d}/${d}`:`${n}/${d}`}return fmtNum(p.a)}
 
 /* ---------- 연산: 하루 80문제, 난이도 순서대로 자동 진행 ---------- */
 const DAY_GOAL=80;
-const HEAVY=new Set(['m31','m22','d21','d31','fadd','fsub','d2','g3_a44','g3_s44','g3_pm4','g5_x5','g5_p3','g5_p4','g5_p5','g5_p6','g5_ma0','g5_ma1','g5_ms0','g5_ms1','g5_cmd']);
+const HEAVY=new Set(['m31','m22','d21','d31','fadd','fsub','d2','g3_a44','g3_s44','g3_pm4','g5_x5','g5_p3','g5_p4','g5_p5','g5_p6','g5_ma0','g5_ma1','g5_ms0','g5_ms1','g5_cmd','g4_m3','g4_m4','g4_d4','g4_d5','g4_d6','g4_f3','g4_f4','g4_f7','g4_f8','g5_fm4','g5_fm5','g5_dm3','g6_q2','g6_q3','g6_e3','g6_e5','g6_e6','g6_f2','g6_p5']);
 const sheetN=t=>HEAVY.has(t.id)?10:20;
 /* 기록으로 지금 단계를 계산: 처음 제출 정답률 90% 이상 학습지를 2장 연속하면 다음 단계 */
 function progOf(k){const list=TOP[k.lv];let step=0,streak=0;
@@ -482,17 +597,18 @@ const near=(a,b)=>Math.abs(a-b)<1e-9;
 /* ---------- storage ---------- */
 const store={sheets:new Map(),db:null,state:'loading'};
 let saveQ={};
-function localLoad(){try{const o=JSON.parse(lsGet('mm.sheets')||'{}');Object.values(o).forEach(s=>store.sheets.set(s.id,s));const k=JSON.parse(lsGet('mm.kids')||'null');if(k&&k.length===3)kids=k}catch(e){}}
+function localLoad(){try{const o=JSON.parse(lsGet('mm.sheets')||'{}');Object.values(o).forEach(s=>store.sheets.set(s.id,s));const k=normKids(JSON.parse(lsGet('mm.kids')||'null'));if(k)kids=k}catch(e){}}
 function localSave(){const o={};store.sheets.forEach((v,k)=>o[k]=v);lsSet('mm.sheets',JSON.stringify(o));lsSet('mm.kids',JSON.stringify(kids))}
 /* Supabase (배포판) — window.MM_CONFIG 이 있으면 사용, 없으면 아티팩트 db 또는 이 기기 저장 */
 const CFG=window.MM_CONFIG||{};
 const useSb=!!(CFG.url&&CFG.key&&window.supabase&&window.supabase.createClient);
 let sb=null,sbUser=null,authMsg='',me=null;
 /* 신문읽기·체크리스트(kids-checklist)와 같은 Google 계정·승인 정보(kc_profiles)를 쓴다 */
-const KC_LV={k:'k7',low:'g3',high:'g5'};
+const KC_LV={k:'g1',low:'g3',high:'g5'};
+const gradeLv=g=>{const m=/(\d)\s*학년/.exec(g||'');return m&&+m[1]>=1&&+m[1]<=6?'g'+m[1]:null};
 const CHECKLIST_URL='https://kids-checklist-gamma.vercel.app';
 const isAdmin=()=>!!(me&&me.role==='parent'&&me.status==='approved');
-function normKids(l){return Array.isArray(l)&&l.length===3?l.map(k=>({id:String(k.id),name:String(k.name).slice(0,12),lv:LV[k.lv]?k.lv:'g3'})):null}
+function normKids(l){return Array.isArray(l)&&l.length===3?l.map(k=>({id:String(k.id),name:String(k.name).slice(0,12),lv:normLv(k.lv)})):null}
 function saveSheet(s){
  const c=clone(s);store.sheets.set(c.id,c);
  const prev=saveQ[c.id]||Promise.resolve();
@@ -511,11 +627,11 @@ async function sbLoad(){
   if(!(me&&me.status==='approved'&&(me.role==='parent'||me.kid))){view='noaccess';render();return}}
  const [a,b,c]=await Promise.all([
   sb.from('mm_sheets').select('id,data').order('created_at',{ascending:true}).limit(5000),
-  sb.from('kc_students').select('id,name,level,sort').eq('family',true).eq('active',true).order('sort'),
+  sb.from('kc_students').select('id,name,level,grade,family,sort').eq('active',true).order('sort'),
   sb.from('mm_kids').select('kid,lv')]);
  if(a.error){store.state='err'}else{const m=new Map();a.data.forEach(r=>{if(r.data&&typeof r.data==='object')m.set(r.id,r.data)});store.sheets=m;store.state='ok'}
  if(!b.error){const L=new Map((c.data||[]).map(r=>[r.kid,r.lv]));
-  kids=b.data.filter(x=>isAdmin()||x.id===me.kid).map(x=>({id:x.id,name:String(x.name||x.id).slice(0,12),lv:LV[L.get(x.id)]?L.get(x.id):(KC_LV[x.level]||'g3')}));
+  kids=b.data.filter(x=>isAdmin()||x.id===me.kid).sort((x,y)=>(y.family?1:0)-(x.family?1:0)).map(x=>({id:x.id,name:String(x.name||x.id).slice(0,12),lv:L.get(x.id)?normLv(L.get(x.id)):x.family?(KC_LV[x.level]||gradeLv(x.grade)||'g3'):(gradeLv(x.grade)||'g3')}));
   if(!kids.length&&!isAdmin()){view='noaccess';render();return}}
  if(kids.length&&!kids.some(k=>k.id===kidId))kidId=kids[0].id;
  if(view==='boot')view='home';
@@ -604,14 +720,14 @@ function renderHome(){
  const note=st==='loading'?'<p class="note">기록을 불러오는 중이에요…</p>':st==='slow'?'<p class="note">기록 저장소에 아직 연결되지 않았어요. 잠시 후 다시 보여 드릴게요.</p>':st==='err'?'<p class="note">기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>':st==='local'?'<p class="note">이 기기의 브라우저에만 기록이 저장되고 있어요.</p>':'';
  app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>오늘도 한 장씩, 차근차근</p></div><div class="date">${now.getMonth()+1}월 ${now.getDate()}일 (${DAYS[(now.getDay()+6)%7]})</div></div></div>
  <div class="wrapw">
-  <div class="kids" style="grid-template-columns:repeat(${Math.max(kids.length,1)},minmax(0,1fr))">${kids.map(x=>`<button class="kid" data-kid="${esc(x.id)}" aria-pressed="${x.id===k.id}"><b>${esc(x.name)}</b><span>${esc(LV[x.lv].name)} 과정</span></button>`).join('')}</div>
+  <div class="kids" style="grid-template-columns:repeat(${Math.min(Math.max(kids.length,1),4)},minmax(0,1fr))">${kids.map(x=>`<button class="kid" data-kid="${esc(x.id)}" aria-pressed="${x.id===k.id}"><b>${esc(x.name)}</b><span>${esc(LV[x.lv].name)} 과정</span></button>`).join('')}</div>
   <div class="rowlink">${sbUser?`<span class="note" style="margin:0">${isAdmin()?'관리자 · 모든 아이 보기':'내 기록만 보여요'}</span>`:''}<button class="lnk" data-act="topics">연산 진도표</button>${adminView()?'<button class="lnk" data-act="anl">오답 분석</button>':''}${!sbUser||isAdmin()?`<button class="lnk" data-act="kids">${sbUser?'과정 바꾸기':'이름·학년 바꾸기'}</button>`:''}${sbUser?'<button class="lnk" data-act="logout">로그아웃</button>':''}</div>
   <div class="modes">
    <button class="mode c" data-act="calc"><div><h2>연산</h2><p>${pg.step<pg.len?`${pg.step+1}단계 · ${esc(TOP[k.lv][pg.step].name)}`:'모든 단계 통과! 섞어서 복습해요'}</p></div><div><div class="eg">${rich((TOP[k.lv][pg.step]||TOP[k.lv][pg.len-1]).eg)} …</div><div class="goal">오늘 ${tc} / ${DAY_GOAL}문제${tc>=DAY_GOAL?' · 목표 달성!':''}</div><div class="gbar"><i style="width:${Math.min(100,tc/DAY_GOAL*100)}%"></i></div></div></button>
    <button class="mode t" data-act="think"><div><h2>최상위 사고력</h2><p>하루에 한 문제, 깊이 생각해서 풀어요</p></div><div class="eg">${thinkToday?(thinkToday.stamp==='100'||thinkToday.stamp==='오답제출'?'오늘 문제 해결 ✓':'오늘 문제 다시 보기'):'오늘의 1문제'}</div></button>
-   <button class="mode w" data-act="word"><div><h2>문장제</h2><p>끊고, 동그라미·밑줄 치고, 말로 식을 세운 다음 숫자로</p></div><div class="eg">${WN[k.lv]}문제 한 세트</div></button>
+   <button class="mode w" data-act="word"><div><h2>문장제</h2><p>끊고, 동그라미·밑줄 치고, 말로 식을 세운 다음 숫자로</p></div><div class="eg">${WN[band(k.lv)]}문제 한 세트</div></button>
   </div>
-  ${adminView()?`<a class="ext" href="https://www.11math.com/calc" target="_blank" rel="noopener"><b>일일수학(11math) 연산문제지 ↗</b><span>${({k7:'1학년',g3:'3학년',g5:'5학년'})[k.lv]} 문제지를 골라 보거나 인쇄해요 · 새 창에서 열려요 · 관리자에게만 보여요</span></a>`:''}
+  ${adminView()?`<a class="ext" href="https://www.11math.com/calc" target="_blank" rel="noopener"><b>일일수학(11math) 연산문제지 ↗</b><span>${esc(LV[k.lv].name.replace('초등 ',''))} 문제지를 골라 보거나 인쇄해요 · 새 창에서 열려요 · 관리자에게만 보여요</span></a>`:''}
   <section>
    <div class="sec-h"><h2>${esc(k.name)}의 주간 학습 현황</h2>
     <div class="tabs">${[2,1,0].map(w=>`<button data-week="${w}" aria-pressed="${week===w}">${w===0?'이번 주':w===1?'지난주':'2주 전'}</button>`).join('')}</div></div>
@@ -666,7 +782,7 @@ function barHTML(showPen){
 function renderCalc(){
  padEl.hidden=true;
  const k=kidOf(S.kid),n=S.probs.length,right=S.res.filter(r=>r===true).length;
- const q0=S.probs[0].q||'';const inst=S.probs[0].t==='dr'?'나눗셈을 하세요.':S.probs[0].t==='fr'?'계산하여 기약분수로 나타내세요.':q0.includes('▶')?'□에 알맞은 수를 쓰세요. (가르기·모으기)':q0.includes('□')?'□에 알맞은 수를 쓰세요.':'계산을 하세요.';
+ const q0=S.probs[0].q||'';const inst=S.probs[0].t==='dr'?'나눗셈을 하세요.':S.probs[0].t==='fr'?(S.probs[0].nr?'계산하세요. (가분수나 대분수로 써요)':'계산하여 기약분수로 나타내세요.'):q0.includes('▶')?'□에 알맞은 수를 쓰세요. (가르기·모으기)':q0.includes('□')?'□에 알맞은 수를 쓰세요.':'계산을 하세요.';
  const[cls,txt]=stampInfo(S);
  app.innerHTML=`${barHTML(true)}
  <div class="paper"><div class="sh-head"><div><div class="code">${esc(LV[S.lv].short)} 연산 · #${esc(S.no)}</div><h1>${esc(S.tname)}</h1></div>
@@ -741,7 +857,7 @@ function renderAnl(){
  const items=[],types={};calc.forEach(s=>(s.firstWrong||[]).forEach(i=>{const p=s.probs[i],tr=triesOf(s,i);const f=tr[0];const ty=f?errType(p,f.a):'기록 없음';types[ty]=(types[ty]||0)+1;items.push({s,i,p,tr,ty})}));
  const thinks=list.filter(s=>s.mode==='think');
  app.innerHTML=`<div class="bar"><button class="back" data-act="home" aria-label="뒤로">‹</button><h2 style="font-size:26px">${esc(k.name)} · 오답 분석</h2></div>
- <div class="wrapw"><div class="kids" style="grid-template-columns:repeat(${Math.max(kids.length,1)},minmax(0,1fr));margin-top:14px">${kids.map(x=>`<button class="kid" data-kid="${esc(x.id)}" aria-pressed="${x.id===k.id}"><b>${esc(x.name)}</b><span>${esc(LV[x.lv].name)} 과정</span></button>`).join('')}</div>
+ <div class="wrapw"><div class="kids" style="grid-template-columns:repeat(${Math.min(Math.max(kids.length,1),4)},minmax(0,1fr));margin-top:14px">${kids.map(x=>`<button class="kid" data-kid="${esc(x.id)}" aria-pressed="${x.id===k.id}"><b>${esc(x.name)}</b><span>${esc(LV[x.lv].name)} 과정</span></button>`).join('')}</div>
  <section><div class="sec-h"><h2>연산 정답률</h2><div class="tabs">${[2,1,0].map(w=>`<button data-week="${w}" aria-pressed="${week===w}">${w===0?'이번 주':w===1?'지난주':'2주 전'}</button>`).join('')}</div></div>
  <div class="kpi"><div>푼 문제<b>${nP}</b></div><div>처음 제출 정답률<b>${nP?Math.round((1-nW/nP)*100)+'%':'-'}</b></div><div>틀린 문제<b>${nW}</b></div>${Object.entries(types).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([t,c])=>`<div>${esc(t)}<b>${c}</b></div>`).join('')}</div>
  ${Object.keys(byT).length?`<table class="tbl"><tr><th>학습지</th><th>장</th><th>문제</th><th>처음 정답률</th><th>1장 평균 시간</th></tr>${Object.entries(byT).map(([n,o])=>`<tr><td>${esc(n)}</td><td>${o.n}</td><td>${o.p}</td><td>${Math.round((1-o.w/o.p)*100)}%</td><td>${fmtL(o.sec/o.n)}</td></tr>`).join('')}</table>`:'<div class="empty">이 주에 푼 연산 학습지가 없어요.</div>'}</section>
@@ -754,7 +870,7 @@ function renderAnl(){
 function openThink(){
  const k=kidOf(kidId);const ex=sheetsOf(k.id).find(s=>s.mode==='think'&&s.date===today());
  if(ex){S=clone(ex);phase=ex.stamp==='100'||ex.stamp==='오답제출'||ex.solShown?'done':'run';if(phase==='run')startTimer();F=null;pen=false;view='think';render();return}
- const list=THINK[k.lv];const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const kh=[...k.id].reduce((t,c)=>t+c.charCodeAt(0),0);
+ const list=THINK[band(k.lv)];const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const kh=[...k.id].reduce((t,c)=>t+c.charCodeAt(0),0);
  const prob=list[(day+kh)%list.length]();
  const no=sheetsOf(k.id).filter(s=>s.mode==='think').length+1;
  S={id:newId(),kid:k.id,mode:'think',lv:k.lv,topic:'think',tname:'최상위 사고력',no,date:today(),ts:Date.now(),prob,tries:[],hint:false,solShown:false,ans:'',runs:[],total:0,stamp:''};
@@ -793,7 +909,7 @@ function setupCanvas(){const cv=$('#cv'),w=$('#wrap');if(!cv||!w)return;const dp
 
 /* ---------- 문장제 ---------- */
 function newWord(){
- const k=kidOf(kidId),list=WT[k.lv];const idx=shuffle(list.map((_,i)=>i)).slice(0,WN[k.lv]);
+ const k=kidOf(kidId),list=WT[band(k.lv)];const idx=shuffle(list.map((_,i)=>i)).slice(0,WN[band(k.lv)]);
  const probs=idx.map(i=>mkWord(list[i],i));
  const no=sheetsOf(k.id).filter(s=>s.mode==='word').length+1;
  S={id:newId(),kid:k.id,mode:'word',lv:k.lv,topic:'word',tname:'문장제 '+LV[k.lv].short,no,date:today(),ts:Date.now(),probs,st:probs.map(()=>({step:0,cuts:[],marks:{},eq:[],nums:{},unit:'',miss:[0,0,0],shown:[0,0,0]})),cur:0,runs:[],total:0,stamp:''};
@@ -819,7 +935,7 @@ function renderWord(){
   <div class="act"><button class="btn" data-act="chk0">확인</button>${st.miss[0]>=2?'<button class="btn ghost" data-act="show0">정답 보기</button>':''}<span class="msg ${msg.ok?'yes':'no'}">${esc(msg[0]||'')}</span></div>`:'';
  // step 2
  if(st.step>=1){
-  if(st.step===1){const ops=OPS[S.lv];
+  if(st.step===1){const ops=OPS[band(S.lv)];
    s2=`<p class="hint">숫자 대신 <b>말로</b> 식을 세워요. 카드를 순서대로 눌러요. 예) 처음 있던 사탕 − 가져간 사탕 = 남은 사탕 수</p>
    <div class="eqrow">${st.eq.length?st.eq.map(t=>eqTokHTML(p,t)).join(''):'<span class="ph">아래 카드를 눌러 식을 만들어요</span>'}</div>
    <div class="chips">${p.order.map(ci=>`<button class="chip card" data-ci="${ci}">${esc(p.c[ci][0])}</button>`).join('')}</div>
@@ -848,7 +964,7 @@ function renderWord(){
   ${st.step>=2?stepH(3,'숫자로 바꾸고 답 쓰기',s3,'정답'):''}
   ${good}
  </div><div class="cover"><span>▶ 시작을 누르면 문제가 보이고<br>시간이 재지기 시작해요</span></div></div></div>`;
- if(phase==='run'&&st.step===2){showPad(S.lv==='g5',!!p.fr);if(!F||!$('#'+F.id))focusFirst();else markFocus()}else F=null;
+ if(phase==='run'&&st.step===2){showPad(band(S.lv)==='g5',!!p.fr);if(!F||!$('#'+F.id))focusFirst();else markFocus()}else F=null;
 }
 function fmtAns(p){const a=p.c.find(c=>c[2]==='a')[1];
  if(p.fr){// find denominator from text
@@ -903,7 +1019,7 @@ async function leave(){
  if((phase==='run'||phase==='fix')){const {r}=await modal(`<p>${phase==='run'&&!S.runs.length?'지금 그만두면 이 학습지는 기록되지 않아요.':'지금 그만두면 이번 오답 수정은 기록되지 않아요.'}<br>그만둘까요?</p>`,[{t:'계속 풀기',cls:'btn'},{t:'그만두기'}]);if(r!==1)return}
  stopTimer();S=null;F=null;phase='ready';view='home';render();window.scrollTo(0,0)}
 async function editKids(){
- const {r,box}=await modal(`<h2 style="font-size:24px;margin-bottom:10px">${sb?'과정 바꾸기':'이름·학년 바꾸기'}</h2>${sb?'<p class="note">이름은 체크리스트 앱의 아이 명단을 따라요.</p>':''}${kids.map((x,i)=>`<label><input id="kn${i}" value="${esc(x.name)}" maxlength="12" aria-label="이름 ${i+1}" ${sb?'readonly':''}><select id="kl${i}" aria-label="과정 ${i+1}">${Object.keys(LV).map(l=>`<option value="${l}" ${x.lv===l?'selected':''}>${LV[l].name}</option>`).join('')}</select></label>`).join('')}`,[{t:'취소'},{t:'저장',cls:'btn'}]);
+ const {r,box}=await modal(`<h2 style="font-size:24px;margin-bottom:10px">${sb?'과정 바꾸기':'이름·학년 바꾸기'}</h2>${sb?'<p class="note">이름은 체크리스트 앱의 아이 명단을 따라요.</p>':''}${kids.map((x,i)=>`<label><input id="kn${i}" value="${esc(x.name)}" maxlength="12" aria-label="이름 ${i+1}" ${sb?'readonly':''}><select id="kl${i}" aria-label="과정 ${i+1}">${LVSEL.map(l=>`<option value="${l}" ${x.lv===l?'selected':''}>${LV[l].name}</option>`).join('')}</select></label>`).join('')}`,[{t:'취소'},{t:'저장',cls:'btn'}]);
  if(r!==1)return;kids=kids.map((x,i)=>({id:x.id,name:(box.querySelector('#kn'+i).value.trim()||x.name).slice(0,12),lv:box.querySelector('#kl'+i).value}));saveKids();render()}
 app.addEventListener('click',e=>{
  const t=e.target;let b;
