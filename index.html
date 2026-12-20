@@ -503,6 +503,10 @@ const todayCount=k=>sheetsOf(k.id).filter(s=>s.mode==='calc'&&s.date===today()).
 
 /* ---------- 최상위 사고력 (하루 1문제, 직접 만든 문제) ---------- */
 const objJo=n=>'2459'.includes(String(n).slice(-1))?'를':'을';
+const numB=n=>'013678'.includes(String(n).slice(-1));
+const iga=n=>numB(n)?'이':'가';
+const roJo=n=>'360'.includes(String(n).slice(-1))?'으로':'로';
+const waJo=n=>numB(n)?'과':'와';
 const THINK={
 k7:[
  ()=>{const a=ri(2,6),b=ri(2,6);return{q:`친구들이 한 줄로 서 있어요. 지우는 앞에서 ${a}번째, 뒤에서 ${b}번째에 서 있어요. 줄에 선 친구는 모두 몇 명일까요?`,a:a+b-1,u:'명',hint:'그림으로 동그라미를 그려 보세요. 지우를 두 번 세지 않았나요?',sol:`앞에서 ${a}번째까지는 ${a}명이고, 지우 뒤에는 ${b-1}명이 더 있어요. ${a} + ${b-1} = ${a+b-1}(명)`}},
@@ -523,14 +527,46 @@ g3:[
  ()=>{const g=ri(3,9),r=ri(4,15);return{q:`가지고 있던 구슬의 절반을 형에게 주고, 남은 구슬 중에서 ${g}개를 동생에게 주었더니 ${r}개가 남았어요. 처음 가지고 있던 구슬은 몇 개일까요?`,a:2*(r+g),u:'개',hint:'끝에서부터 거꾸로 생각해 보세요.',sol:`동생에게 주기 전에는 ${r} + ${g} = ${r+g}개. 이것이 절반이므로 처음에는 ${r+g} × 2 = ${2*(r+g)}(개)`}},
 ],
 g5:[
- ()=>{const [a,b]=pick([[6,3],[12,6],[10,15],[20,30],[12,4],[6,12],[30,15],[24,8]]);const t=a*b/(a+b);return{q:`어떤 일을 하는 데 가은이는 혼자 ${a}일, 나은이는 혼자 ${b}일이 걸려요. 두 사람이 함께 하면 며칠 만에 끝낼 수 있을까요?`,a:t,u:'일',hint:'전체 일의 양을 1이라고 하면, 하루에 각자 얼마만큼 할까요?',sol:`하루에 가은이는 1/${a}, 나은이는 1/${b}을 해요. 함께 하면 1/${a} + 1/${b} = 1/${t}이므로 ${t}일 걸려요.`}},
- ()=>{const d=ri(4,12),k=ri(12,40);return{q:`둘레가 ${d*k} m인 원 모양 호수의 둘레에 ${d} m 간격으로 가로등을 세우려고 해요. 가로등은 모두 몇 개 필요할까요?`,a:k,u:'개',hint:'곧은 길과 달리 원은 처음과 끝이 만나요.',sol:`둥근 길에서는 간격의 수와 가로등의 수가 같아요. ${d*k} ÷ ${d} = ${k}(개)`}},
- ()=>{const m=ri(20,150);return{q:`연속하는 세 자연수의 합이 ${3*m}이에요. 세 수 중에서 가장 큰 수는 무엇일까요?`,a:m+1,u:'',hint:'가운데 수를 □라고 하면 세 수는 □ − 1, □, □ + 1이에요.',sol:`가운데 수는 ${3*m} ÷ 3 = ${m}, 가장 큰 수는 ${m} + 1 = ${m+1}`}},
- ()=>{const N=ri(50,200),[a,b]=pick([[2,3],[3,4],[4,6],[3,5],[2,5],[4,10]]);const L=lcm(a,b),v=N-Math.floor(N/a)-Math.floor(N/b)+Math.floor(N/L);return{q:`1부터 ${N}까지의 자연수 중에서 ${a}의 배수도 아니고 ${b}의 배수도 아닌 수는 모두 몇 개일까요?`,a:v,u:'개',hint:`${a}의 배수와 ${b}의 배수를 빼면, 두 수의 공배수는 두 번 빠져요.`,sol:`${a}의 배수 ${Math.floor(N/a)}개, ${b}의 배수 ${Math.floor(N/b)}개, 공배수(${L}의 배수) ${Math.floor(N/L)}개. ${N} − ${Math.floor(N/a)} − ${Math.floor(N/b)} + ${Math.floor(N/L)} = ${v}(개)`}},
- ()=>{let x,y;do{x=ri(70,90);y=x+ri(1,4)}while(5*y-4*x>100);return{q:`4번 본 수학 시험의 평균 점수가 ${x}점이에요. 5번째 시험에서 몇 점을 받아야 5번의 평균이 ${y}점이 될까요?`,a:5*y-4*x,u:'점',hint:'평균 × 횟수 = 점수의 합이에요.',sol:`지금까지 합은 ${x} × 4 = ${4*x}점, 필요한 합은 ${y} × 5 = ${5*y}점. ${5*y} − ${4*x} = ${5*y-4*x}(점)`}},
- ()=>{const n=ri(3,5);let t=0;for(let i=1;i<=n;i++)t+=i*i;return{q:`가로 ${n}칸, 세로 ${n}칸인 바둑판 모양의 그림이 있어요. 이 그림에서 찾을 수 있는 크고 작은 정사각형은 모두 몇 개일까요?`,a:t,u:'개',hint:'1칸짜리, 2칸짜리(2×2) … 크기별로 나누어 세어 보세요.',sol:`${Array.from({length:n},(_,i)=>`${i+1}×${i+1} 크기 ${(n-i)*(n-i)}개`).join(', ')} → 모두 ${t}개`}},
- ()=>{const v1=ri(50,90),v2=ri(40,80),t=ri(5,20);return{q:`두 사람이 ${(v1+v2)*t} m 떨어진 곳에서 서로를 향해 동시에 출발했어요. 한 사람은 1분에 ${v1} m, 다른 사람은 1분에 ${v2} m를 걸어요. 두 사람은 몇 분 뒤에 만날까요?`,a:t,u:'분',hint:'1분마다 두 사람 사이의 거리가 얼마씩 줄어들까요?',sol:`1분에 ${v1} + ${v2} = ${v1+v2} m씩 가까워져요. ${(v1+v2)*t} ÷ ${v1+v2} = ${t}(분)`}},
- ()=>{const a=ri(4,14),b=ri(3,12);return{q:`두발자전거와 세발자전거가 모두 ${a+b}대 있어요. 바퀴를 세어 보니 모두 ${2*a+3*b}개였어요. 세발자전거는 몇 대일까요?`,a:b,u:'대',hint:'모두 두발자전거라고 생각하면 바퀴는 몇 개일까요?',sol:`모두 두발자전거면 바퀴는 ${2*(a+b)}개. 실제와 ${b}개 차이가 나고, 세발자전거 한 대는 바퀴가 1개 더 많으니 ${b}대`}}
+ ()=>{const [a,b,c]=pick([[4,6,9],[6,8,12],[4,5,6],[6,9,12],[8,12,18],[5,6,8],[4,6,10]]);const L=lcm(lcm(a,b),c),r=ri(1,a-1),N=ri(100,400),k=Math.floor((N-r)/L)+1,v=L*k+r;
+  return{d:3,q:`어떤 자연수를 ${a}${roJo(a)} 나누어도, ${b}${roJo(b)} 나누어도, ${c}${roJo(c)} 나누어도 나머지는 항상 ${r}입니다. 이런 수 중에서 ${N}보다 큰 수 가운데 가장 작은 수는 무엇일까요?`,a:v,u:'',hint:`나머지 ${r}을(를) 빼면 ${a}, ${b}, ${c} 어느 것으로도 나누어떨어지는 수가 돼요. 그런 수는 무엇의 배수일까요?`.replace(`${r}을(를)`,`${r}${objJo(r)}`),sol:`${a}, ${b}, ${c}의 최소공배수는 ${L}입니다. 구하는 수는 (${L}의 배수) + ${r} 꼴이에요. ${L} × ${k-1} + ${r} = ${L*(k-1)+r} 은 ${N}보다 크지 않고, ${L} × ${k} + ${r} = ${v} 이 ${N}보다 큰 가장 작은 수예요.`}},
+ ()=>{const [a,b,c]=pick([[4,6,8],[5,6,8],[6,8,9],[3,4,5],[4,6,9],[6,9,10],[4,5,6]]);const L=lcm(lcm(a,b),c),s=ri(1,Math.min(a,b,c)-1),k=Math.floor((999+s)/L),v=L*k-s;
+  return{d:4,q:`어떤 세 자리 수를 ${a}${roJo(a)} 나누면 나머지가 ${a-s}, ${b}${roJo(b)} 나누면 나머지가 ${b-s}, ${c}${roJo(c)} 나누면 나머지가 ${c-s}입니다. 이런 수 중에서 가장 큰 세 자리 수는 무엇일까요?`,a:v,u:'',hint:`나누는 수와 나머지의 차이를 살펴보세요. 그 수에 ${s}만큼 더하면 어떻게 될까요?`,sol:`나머지가 모두 나누는 수보다 ${s}만큼 작으므로, 구하는 수에 ${s}${objJo(s)} 더하면 ${a}, ${b}, ${c}의 공배수가 돼요. 최소공배수는 ${L}이므로 구하는 수는 (${L}의 배수) − ${s} 꼴이에요. 이 중 999보다 크지 않은 가장 큰 수는 ${L} × ${k} − ${s} = ${v}`}},
+ ()=>{let x,y;do{x=ri(2,9);y=ri(2,9)}while(x===y||gcd(x,y)!==1);const g=ri(4,15),A=g*Math.max(x,y),B=g*Math.min(x,y);
+  return{d:3,q:`가로 ${A} cm, 세로 ${B} cm인 직사각형 모양의 종이를 남는 부분 없이 크기가 같은 정사각형 여러 장으로 자르려고 해요. 정사각형을 될 수 있는 대로 크게 자르면 모두 몇 장이 될까요?`,a:x*y,u:'장',hint:'정사각형의 한 변은 가로와 세로를 모두 나누어떨어지게 해야 해요. 가장 큰 그런 수는?',sol:`${A}${waJo(A)} ${B}의 최대공약수는 ${g}이므로 정사각형의 한 변은 ${g} cm. 가로로 ${A} ÷ ${g} = ${A/g}장, 세로로 ${B} ÷ ${g} = ${B/g}장이므로 ${A/g} × ${B/g} = ${x*y}(장)`}},
+ ()=>{let x,y;do{x=ri(2,9);y=ri(2,9)}while(x===y||gcd(x,y)!==1);const g=ri(3,12),A=g*Math.max(x,y),B=g*Math.min(x,y);
+  return{d:3,q:`가로 ${A} m, 세로 ${B} m인 직사각형 모양 공원의 둘레에 같은 간격으로 나무를 심으려고 해요. 네 모퉁이에는 반드시 나무를 심고, 나무는 될 수 있는 대로 적게 심으려면 모두 몇 그루가 필요할까요?`,a:2*(x+y),u:'그루',hint:'간격이 가로와 세로를 모두 나누어떨어지게 해야 모퉁이에 심을 수 있어요. 나무를 적게 심으려면 간격은?',sol:`간격은 ${A}${waJo(A)} ${B}의 최대공약수인 ${g} m. 둘레는 (${A} + ${B}) × 2 = ${2*(A+B)} m이고, 둥글게 이어진 둘레에서는 간격의 수와 나무의 수가 같아요. ${2*(A+B)} ÷ ${g} = ${2*(x+y)}(그루)`}},
+ ()=>{let a,b,L;do{a=ri(3,12)*4;b=ri(3,12)*3;L=lcm(a,b)}while(a===b||L/a<3||L/a>12);
+  return{d:3,q:`톱니가 ${a}개인 톱니바퀴 ㉮와 톱니가 ${b}개인 톱니바퀴 ㉯가 맞물려 돌고 있어요. 처음에 맞물렸던 두 톱니가 다시 처음으로 맞물리려면 ㉮는 적어도 몇 바퀴 돌아야 할까요?`,a:L/a,u:'바퀴',hint:'두 톱니바퀴가 맞물려 지나간 톱니의 수는 언제나 같아요.',sol:`맞물려 지나간 톱니 수는 ${a}${waJo(a)} ${b}의 공배수여야 하고, 가장 작은 것은 최소공배수 ${L}개입니다. ㉮는 ${L} ÷ ${a} = ${L/a}(바퀴)`}},
+ ()=>{const iv=pick([[12,18],[15,20],[10,25],[12,16],[8,12,20],[6,10,15],[12,15,20]]);const L=iv.reduce(lcm),nm=['㉮','㉯','㉰'],v=Math.floor(300/L)+1;
+  return{d:3,q:`버스 터미널에서 ${iv.map((m,i)=>`${nm[i]} 버스는 ${m}분마다`).join(', ')} 출발해요. 오전 7시에 ${iv.length===2?'두':'세'} 버스가 동시에 출발했어요. 오전 7시부터 낮 12시까지 ${iv.length===2?'두':'세'} 버스가 동시에 출발하는 것은 모두 몇 번일까요? (오전 7시와 낮 12시도 넣어서 세어요.)`,a:v,u:'번',hint:'동시에 출발하는 간격은 몇 분일까요? 오전 7시부터 낮 12시까지는 몇 분일까요?',sol:`${iv.join(', ')}의 최소공배수는 ${L}이므로 ${L}분마다 동시에 출발해요. 7시부터 12시까지는 300분이고 300 ÷ ${L} = ${Math.floor(300/L)}${300%L?` … ${300%L}`:''}. 오전 7시의 1번을 더하면 ${v}(번)`}},
+ ()=>{let a,b,c,d,L,n;do{b=ri(3,9);d=ri(3,9);a=ri(1,b-1);c=ri(1,d-1);L=lcm(b,d)*ri(1,3);n=c*L/d-a*L/b-1}while(gcd(a,b)!==1||gcd(c,d)!==1||b===d||L>72||n<3||n>20);
+  return{d:3,q:`${a}/${b}보다 크고 ${c}/${d}보다 작은 분수 중에서 분모가 ${L}인 분수는 모두 몇 개일까요?`,a:n,u:'개',hint:`두 분수를 분모가 ${L}인 분수로 통분해 보세요.`,sol:`${a}/${b} = ${a*L/b}/${L}, ${c}/${d} = ${c*L/d}/${L}. 분자가 ${a*L/b+1}부터 ${c*L/d-1}까지이므로 ${c*L/d-1} − ${a*L/b+1} + 1 = ${n}(개)`}},
+ ()=>{const N=pick([12,15,18,20,21,24,28,30,36,40]);const l=[];for(let i=1;i<N;i++)if(gcd(i,N)===1)l.push(i);
+  return{d:4,q:`분모가 ${N}인 진분수(1/${N}, 2/${N}, …, ${N-1}/${N}) 중에서 더 이상 약분할 수 없는 기약분수는 모두 몇 개일까요?`,a:l.length,u:'개',hint:`${N}을(를) 소수의 곱으로 나타내 보세요. 분자가 그 소수의 배수이면 약분할 수 있어요.`.replace(`${N}을(를)`,`${N}${objJo(N)}`),sol:`분자와 ${N}의 최대공약수가 1인 것만 기약분수예요. 분자는 ${l.join(', ')}로 모두 ${l.length}개`}},
+ ()=>{let p,q;do{q=ri(3,9);p=ri(1,q-1)}while(gcd(p,q)!==1);const k=ri(3,12),S=k*(p+q);
+  return{d:3,q:`분모와 분자의 합이 ${S}인 분수가 있어요. 이 분수를 기약분수로 나타내면 ${p}/${q}입니다. 처음 분수의 분모는 얼마일까요?`,a:k*q,u:'',hint:`${p}/${q}의 분모와 분자에 같은 수를 곱한 분수예요. 그때 분모와 분자의 합은 어떻게 변할까요?`,sol:`${p}/${q}의 분모와 분자의 합은 ${p+q}입니다. ${S} ÷ ${p+q} = ${k}이므로 분모와 분자에 ${k}${objJo(k)} 곱한 분수 ${p*k}/${q*k}. 분모는 ${q*k}`}},
+ ()=>{const a=ri(3,9),x=a*ri(4,15),b=ri(5,30),W=x*a-b;
+  return{d:3,q:`어떤 수를 ${a}${roJo(a)} 나눈 다음 ${b}${objJo(b)} 더해야 할 것을, 잘못하여 ${a}${objJo(a)} 곱한 다음 ${b}${objJo(b)} 뺐더니 ${W}이(가) 되었어요. 바르게 계산하면 얼마일까요?`.replace(`${W}이(가)`,`${W}${iga(W)}`),a:x/a+b,u:'',hint:'잘못 계산한 과정을 거꾸로 되돌려 먼저 어떤 수를 구하세요.',sol:`어떤 수를 □라 하면 □ × ${a} − ${b} = ${W}, □ × ${a} = ${W+b}, □ = ${x}. 바르게 계산하면 ${x} ÷ ${a} + ${b} = ${x/a+b}`}},
+ ()=>{let A,B,C;do{A=2*ri(15,25);B=2*ri(15,25);C=2*ri(15,25)}while(new Set([A,B,C]).size<3);const p=(A+B)/2,q=(B+C)/2,r=(A+C)/2,M=Math.max(A,B,C);
+  return{d:4,q:`가, 나, 다 세 사람이 있어요. 가와 나의 몸무게 평균은 ${p} kg, 나와 다의 평균은 ${q} kg, 가와 다의 평균은 ${r} kg입니다. 세 사람 중에서 가장 무거운 사람의 몸무게는 몇 kg일까요?`,a:M,u:'kg',hint:'평균 × 2 = 두 사람 몸무게의 합. 세 개의 합을 모두 더하면 각 사람이 몇 번씩 들어갈까요?',sol:`가+나 = ${2*p}, 나+다 = ${2*q}, 가+다 = ${2*r}. 모두 더하면 (가+나+다) × 2 = ${2*(p+q+r)}이므로 가+나+다 = ${p+q+r}. 가 = ${p+q+r} − ${2*q} = ${A}, 나 = ${p+q+r} − ${2*r} = ${B}, 다 = ${p+q+r} − ${2*p} = ${C}. 가장 무거운 사람은 ${M} kg`}},
+ ()=>{let k,m,n,S;do{k=ri(3,7);m=ri(2,k-1);n=ri(2,20);S=n*(m-1)/(k-m)}while(!Number.isInteger(S)||S<4||S>14);
+  return{d:4,q:`올해 어머니의 나이는 아들 나이의 ${k}배예요. ${n}년 뒤에는 어머니의 나이가 아들 나이의 ${m}배가 돼요. 올해 아들은 몇 살일까요?`,a:S,u:'살',hint:'아들 나이를 □라고 하고, 몇 년이 지나도 두 사람의 나이 차이는 변하지 않는다는 것을 이용해 보세요.',sol:`올해 아들 □살, 어머니 □ × ${k}살이에요. ${n}년 뒤: 어머니 (□ × ${k} + ${n}) = (□ + ${n}) × ${m}. 정리하면 □ × ${k-m} = ${n*(m-1)}, □ = ${S}. 확인: 올해 ${S}살·${S*k}살, ${n}년 뒤 ${S+n}살·${S*k+n}살 (${m}배)`}},
+ ()=>{const y=ri(5,20),dd=ri(2,10),x=y+dd,P=2*(x+y);
+  return{d:3,q:`둘레가 ${P} cm이고, 가로가 세로보다 ${dd} cm 더 긴 직사각형이 있어요. 이 직사각형의 넓이는 몇 cm²일까요?`,a:x*y,u:'cm²',hint:'가로와 세로의 합은 둘레의 절반이에요. 합과 차를 알면 두 수를 구할 수 있어요.',sol:`가로 + 세로 = ${P} ÷ 2 = ${x+y}, 가로 − 세로 = ${dd}. 세로 = (${x+y} − ${dd}) ÷ 2 = ${y}, 가로 = ${x}. 넓이 = ${x} × ${y} = ${x*y}(cm²)`}},
+ ()=>{let a,b,h;do{a=ri(3,15);b=ri(a+2,24);h=ri(4,16)}while((a+b)*h%2);const S=(a+b)*h/2;
+  return{d:3,q:`넓이가 ${S} cm²인 사다리꼴이 있어요. 윗변의 길이는 ${a} cm, 아랫변의 길이는 ${b} cm입니다. 이 사다리꼴의 높이는 몇 cm일까요?`,a:h,u:'cm',hint:'(사다리꼴의 넓이) = (윗변 + 아랫변) × 높이 ÷ 2 를 거꾸로 생각해 보세요.',sol:`(${a} + ${b}) × 높이 ÷ 2 = ${S}이므로 ${a+b} × 높이 = ${2*S}, 높이 = ${2*S} ÷ ${a+b} = ${h}(cm)`}},
+ ()=>{const n=ri(5,15);
+  return{d:4,q:`1/(1×2) + 1/(2×3) + 1/(3×4) + … + 1/(${n}×${n+1}) 의 값을 기약분수로 나타냈을 때, 분모와 분자의 합은 얼마일까요?`,a:2*n+1,u:'',hint:'1/(1×2) = 1 − 1/2, 1/(2×3) = 1/2 − 1/3 처럼 두 분수의 차로 바꿔 보세요.',sol:`각 항을 1/(□×(□+1)) = 1/□ − 1/(□+1)로 바꾸면 가운데가 모두 지워져서 1 − 1/${n+1} = ${n}/${n+1}. 분모와 분자의 합은 ${n+1} + ${n} = ${2*n+1}`}},
+ ()=>{const N=ri(30,200),ps=[2,3,5,7,11,13].filter(p=>p*p<=N);
+  return{d:4,q:`1부터 ${N}까지의 자연수 중에서 약수가 꼭 3개인 수는 모두 몇 개일까요?`,a:ps.length,u:'개',hint:'4의 약수는 1, 2, 4로 3개예요. 9는? 6은? 약수가 3개인 수들의 공통점을 찾아보세요.',sol:`약수가 3개인 수는 (소수) × (소수) 꼴, 즉 소수를 두 번 곱한 수예요(약수: 1, 소수, 자기 자신). ${N} 이하에는 ${ps.map(p=>`${p*p}`).join(', ')}로 ${ps.length}개`}},
+ ()=>{const n=ri(6,15),o=4*n-4;
+  return{d:3,q:`바둑돌을 속이 꽉 찬 정사각형 모양으로 빈틈없이 늘어놓았어요. 가장 바깥쪽 둘레에 놓인 바둑돌이 ${o}개라면, 바둑돌은 모두 몇 개일까요?`,a:n*n,u:'개',hint:'한 변에 n개를 놓으면 둘레의 바둑돌은 몇 개일까요? 모퉁이를 두 번 세지 않게 조심하세요.',sol:`한 변에 □개면 둘레는 □ × 4 − 4(모퉁이 겹침)개. □ × 4 − 4 = ${o}, □ = ${n}. 전체는 ${n} × ${n} = ${n*n}(개)`}},
+ ()=>{const [a,b]=pick([[6,3],[12,6],[10,15],[20,30],[12,4],[6,12],[30,15],[24,8],[36,12]]);const t=a*b/(a+b);
+  return{d:3,q:`어떤 일을 하는 데 가은이는 혼자 ${a}일, 나은이는 혼자 ${b}일이 걸려요. 두 사람이 함께 하면 며칠 만에 끝낼 수 있을까요?`,a:t,u:'일',hint:'전체 일의 양을 1이라고 하면, 하루에 각자 얼마만큼 할까요?',sol:`하루에 가은이는 1/${a}, 나은이는 1/${b}만큼 해요. 함께 하면 하루에 1/${a} + 1/${b} = 1/${t}이므로 ${t}일`}},
+ ()=>{const N=ri(100,300),[a,b]=pick([[2,3],[3,4],[4,6],[3,5],[2,5],[4,10],[6,8]]);const L=lcm(a,b),v=N-Math.floor(N/a)-Math.floor(N/b)+Math.floor(N/L);
+  return{d:4,q:`1부터 ${N}까지의 자연수 중에서 ${a}의 배수도 아니고 ${b}의 배수도 아닌 수는 모두 몇 개일까요?`,a:v,u:'개',hint:`${a}의 배수와 ${b}의 배수를 빼면, 두 수의 공배수는 두 번 빠져요.`,sol:`${a}의 배수 ${Math.floor(N/a)}개, ${b}의 배수 ${Math.floor(N/b)}개, 공배수(${L}의 배수) ${Math.floor(N/L)}개. ${N} − ${Math.floor(N/a)} − ${Math.floor(N/b)} + ${Math.floor(N/L)} = ${v}(개)`}},
+ ()=>{const n=ri(4,7);let t=0;for(let i=1;i<=n;i++)t+=i*i;
+  return{d:3,q:`가로 ${n}칸, 세로 ${n}칸인 바둑판 모양의 그림이 있어요. 이 그림에서 찾을 수 있는 크고 작은 정사각형은 모두 몇 개일까요?`,a:t,u:'개',hint:'1칸짜리, 2칸짜리(2×2) … 크기별로 나누어 세어 보세요.',sol:`${Array.from({length:n},(_,i)=>`${i+1}×${i+1} 크기 ${(n-i)*(n-i)}개`).join(', ')}. 모두 더하면 ${t}개`}},
 ]};
 
 /* ---------- 문장제 templates ---------- */
@@ -724,7 +760,7 @@ function renderHome(){
   <div class="rowlink">${sbUser?`<span class="note" style="margin:0">${isAdmin()?'관리자 · 모든 아이 보기':'내 기록만 보여요'}</span>`:''}<button class="lnk" data-act="topics">연산 진도표</button>${adminView()?'<button class="lnk" data-act="anl">오답 분석</button>':''}${!sbUser||isAdmin()?`<button class="lnk" data-act="kids">${sbUser?'과정 바꾸기':'이름·학년 바꾸기'}</button>`:''}${sbUser?'<button class="lnk" data-act="logout">로그아웃</button>':''}</div>
   <div class="modes">
    <button class="mode c" data-act="calc"><div><h2>연산</h2><p>${pg.step<pg.len?`${pg.step+1}단계 · ${esc(TOP[k.lv][pg.step].name)}`:'모든 단계 통과! 섞어서 복습해요'}</p></div><div><div class="eg">${rich((TOP[k.lv][pg.step]||TOP[k.lv][pg.len-1]).eg)} …</div><div class="goal">오늘 ${tc} / ${DAY_GOAL}문제${tc>=DAY_GOAL?' · 목표 달성!':''}</div><div class="gbar"><i style="width:${Math.min(100,tc/DAY_GOAL*100)}%"></i></div></div></button>
-   <button class="mode t" data-act="think"><div><h2>최상위 사고력</h2><p>하루에 한 문제, 깊이 생각해서 풀어요</p></div><div class="eg">${thinkToday?(thinkToday.stamp==='100'||thinkToday.stamp==='오답제출'?'오늘 문제 해결 ✓':'오늘 문제 다시 보기'):'오늘의 1문제'}</div></button>
+   <button class="mode t" data-act="think"><div><h2>최상위 사고력</h2><p>하루에 4문제, 깊이 생각해서 풀어요</p></div><div class="eg">${thinkToday?(thinkToday.stamp==='100'||thinkToday.stamp==='오답제출'?'오늘 문제 해결 ✓':(thinkToday.done!=null&&thinkToday.items&&thinkToday.done>=thinkToday.items.length?'오늘 문제 마침 ✓':`오늘 ${thinkToday.done||0}/${(thinkToday.items||[0]).length} 풀었어요`)):'오늘의 4문제'}</div></button>
    <button class="mode w" data-act="word"><div><h2>문장제</h2><p>끊고, 동그라미·밑줄 치고, 말로 식을 세운 다음 숫자로</p></div><div class="eg">${WN[band(k.lv)]}문제 한 세트</div></button>
   </div>
   ${adminView()?`<a class="ext" href="https://www.11math.com/calc" target="_blank" rel="noopener"><b>일일수학(11math) 연산문제지 ↗</b><span>${esc(LV[k.lv].name.replace('초등 ',''))} 문제지를 골라 보거나 인쇄해요 · 새 창에서 열려요 · 관리자에게만 보여요</span></a>`:''}
@@ -738,7 +774,7 @@ function renderHome(){
  </div>`;
 }
 function cardHTML(s){const[cls,txt]=stampInfo(s);
- const mini=s.mode==='calc'?s.probs.slice(0,5).map((p,i)=>`(${i+1}) ${qText(p)}`).join('\n'):s.mode==='think'?String(s.prob&&s.prob.q||'').slice(0,60)+'…':String(s.probs[0]&&s.probs[0].s||'').replace(/[\[\]<>{}]/g,'').slice(0,60)+'…';
+ const mini=s.mode==='calc'?s.probs.slice(0,5).map((p,i)=>`(${i+1}) ${qText(p)}`).join('\n'):s.mode==='think'?String((thinkNorm(clone(s)).items[0]||{p:{}}).p.q||'').slice(0,60)+'…':String(s.probs[0]&&s.probs[0].s||'').replace(/[\[\]<>{}]/g,'').slice(0,60)+'…';
  return `<button class="tc" data-open="${esc(s.id)}"><span class="day">${dayOf(s.date)}</span><div class="mini">${esc(mini)}</div><span class="stp ${cls}">${txt}</span><span class="cap">#${esc(s.no)} <span class="tm">${fmt(Math.round(s.total||0))}</span></span></button>`}
 function renderTopics(){
  const k=kidOf(kidId);const pg=progOf(k);const done=sheetsOf(k.id).filter(s=>s.mode==='calc'&&s.lv===k.lv);
@@ -864,41 +900,53 @@ function renderAnl(){
  <section><h2 style="font-size:28px;margin-bottom:10px">틀린 문제와 쓴 답</h2>
  ${items.length?`<table class="tbl"><tr><th>날짜</th><th>학습지</th><th>문제</th><th>정답</th><th>쓴 답 (제출 순서)</th><th>실수 유형</th></tr>${items.map(o=>`<tr><td>${esc(o.s.date.slice(5))}(${dayOf(o.s.date)})</td><td><button class="lnk" data-open="${esc(o.s.id)}">${esc(o.s.tname)} #${esc(o.s.no)}</button></td><td>(${o.i+1}) ${rich(qText(o.p))}</td><td>${esc(ansText(o.p))}</td><td>${o.tr.length?o.tr.map(t=>`<span class="${t.ok?'o':'x'}">${esc(giveText(o.p,t.a))} ${t.ok?'○':'✗'}</span>`).join(' → '):'<span class="note">기록 전</span>'}</td><td><span class="tag">${esc(o.ty)}</span></td></tr>`).join('')}</table>`:'<div class="empty">틀린 문제가 없어요.</div>'}</section>
  <section><h2 style="font-size:28px;margin-bottom:10px">최상위 사고력</h2>
- ${thinks.length?`<table class="tbl"><tr><th>날짜</th><th>문제</th><th>정답</th><th>쓴 답</th><th>결과</th></tr>${thinks.map(s=>`<tr><td>${esc(s.date.slice(5))}(${dayOf(s.date)})</td><td><button class="lnk" data-open="${esc(s.id)}" style="text-align:left">${esc(String(s.prob.q).slice(0,40))}…</button></td><td>${esc(fmtNum(s.prob.a))}${esc(s.prob.u)}</td><td>${(s.tries||[]).map(t=>`<span class="${t.ok?'o':'x'}">${esc(t.v)} ${t.ok?'○':'✗'}</span>`).join(' → ')||'-'}</td><td>${s.stamp==='100'?'한 번에 정답':s.stamp==='오답제출'?'다시 풀어 정답':'풀이 봄'}${s.hint?' · 힌트 봄':''}</td></tr>`).join('')}</table>`:'<div class="empty">이 주에 푼 사고력 문제가 없어요.</div>'}</section></div>`}
+ ${thinks.length?`<table class="tbl"><tr><th>날짜</th><th>문제</th><th>난이도</th><th>정답</th><th>쓴 답</th><th>결과</th></tr>${thinks.map(s0=>{const s=thinkNorm(clone(s0));return s.items.map((it,j)=>`<tr><td>${j?'':`${esc(s.date.slice(5))}(${dayOf(s.date)})`}</td><td><button class="lnk" data-open="${esc(s.id)}" style="text-align:left">${j+1}. ${esc(String(it.p.q).slice(0,40))}…</button></td><td>${'★'.repeat(it.p.d||2)}</td><td>${esc(fmtNum(it.p.a))}${esc(it.p.u)}</td><td>${it.tries.map(t=>`<span class="${t.ok?'o':'x'}">${esc(t.v)} ${t.ok?'○':'✗'}</span>`).join(' → ')||'-'}</td><td>${it.tries.length&&it.tries[0].ok?'한 번에 정답':it.tries.some(t=>t.ok)?'다시 풀어 정답':it.sol?'풀이 봄':'아직 안 풂'}${it.hint?' · 힌트 봄':''}</td></tr>`).join('')}).join('')}</table>`:'<div class="empty">이 주에 푼 사고력 문제가 없어요.</div>'}</section></div>`}
 
 /* ---------- 최상위 사고력 ---------- */
+function thinkNorm(s){if(s&&!s.items){s.items=[{p:s.prob,tries:s.tries||[],hint:!!s.hint,sol:!!s.solShown,ans:''}];s.cur=0}if(s&&s.cur==null)s.cur=0;return s}
+const tDone=it=>it.sol||it.tries.some(t=>t.ok);
+const TN=4;
 function openThink(){
  const k=kidOf(kidId);const ex=sheetsOf(k.id).find(s=>s.mode==='think'&&s.date===today());
- if(ex){S=clone(ex);phase=ex.stamp==='100'||ex.stamp==='오답제출'||ex.solShown?'done':'run';if(phase==='run')startTimer();F=null;pen=false;view='think';render();return}
- const list=THINK[band(k.lv)];const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);const kh=[...k.id].reduce((t,c)=>t+c.charCodeAt(0),0);
- const prob=list[(day+kh)%list.length]();
+ if(ex){S=thinkNorm(clone(ex));S.base=S.total||0;phase=S.items.every(tDone)?'done':'run';if(phase==='run'){const j=S.items.findIndex(it=>!tDone(it));S.cur=j<0?0:j;startTimer()}F=null;pen=false;view='think';render();return}
+ const list=THINK[band(k.lv)];const ids=shuffle(list.map((_,i)=>i)).slice(0,Math.min(TN,list.length));
+ const items=ids.map(i=>{const p=list[i]();p.d=p.d||2;return {p,tries:[],hint:false,sol:false,ans:''}}).sort((x,y)=>x.p.d-y.p.d);
  const no=sheetsOf(k.id).filter(s=>s.mode==='think').length+1;
- S={id:newId(),kid:k.id,mode:'think',lv:k.lv,topic:'think',tname:'최상위 사고력',no,date:today(),ts:Date.now(),prob,tries:[],hint:false,solShown:false,ans:'',runs:[],total:0,stamp:''};
- phase='run';pen=false;penMode='draw';F=null;view='think';startTimer();render();
+ S={id:newId(),kid:k.id,mode:'think',lv:k.lv,topic:'think',tname:'최상위 사고력',no,date:today(),ts:Date.now(),items,cur:0,runs:[],total:0,base:0,stamp:''};
+ phase='run';pen=false;penMode='draw';F=null;view='think';startTimer();thinkSave();render();
 }
 function renderThink(){
- const k=kidOf(S.kid),p=S.prob,ro=phase!=='run';const nWrong=S.tries.filter(t=>!t.ok).length;const solved=S.tries.some(t=>t.ok);
- app.innerHTML=`<div class="bar"><button class="back" data-act="leave" aria-label="뒤로">‹</button><span class="clock" id="clock">${fmt(ro?Math.round(S.total||0):elapsed)}</span><span class="tool">${toolHTML()}</span></div>
- <div class="paper"><div class="sh-head"><div><div class="code">${esc(LV[S.lv].short)} 최상위 사고력 · #${esc(S.no)}</div><h1>오늘의 1문제</h1></div><div class="meta">이름 <b>${esc(k.name)}</b><br>날짜 <b>${esc(S.date)}</b></div></div>
- <p class="tq">${esc(p.q)}</p>
+ const k=kidOf(S.kid),i=S.cur,it=S.items[i],p=it.p,nItems=S.items.length;
+ const ro=phase!=='run'||tDone(it);const nWrong=it.tries.filter(t=>!t.ok).length;const solved=it.tries.some(t=>t.ok);
+ const nextUndone=S.items.findIndex((x,j)=>j!==i&&!tDone(x));
+ app.innerHTML=`<div class="bar"><button class="back" data-act="leave" aria-label="뒤로">‹</button><span class="clock" id="clock">${fmt(phase==='run'?elapsed:Math.round(S.total||0))}</span><span class="tool">${toolHTML()}</span></div>
+ <div class="paper"><div class="sh-head"><div><div class="code">${esc(LV[S.lv].short)} 최상위 사고력 · #${esc(S.no)}</div><h1>오늘의 ${nItems}문제</h1></div><div class="meta">이름 <b>${esc(k.name)}</b><br>날짜 <b>${esc(S.date)}</b></div></div>
+ ${nItems>1?`<div class="wtop">${S.items.map((x,j)=>`<button class="dot${j===i?' cur':''}${tDone(x)?' dn':''}" data-tgo="${j}" aria-label="${j+1}번 문제">${j+1}</button>`).join('')}<span class="note">${'★'.repeat(p.d||2)} 난이도</span></div>`:''}
+ <p class="tq"><b>${i+1}.</b> ${esc(p.q)}</p>
  <div class="work" id="wrap"><span class="ph">여기에 그림을 그리거나 계산해 보세요 (위의 “필기”)</span><canvas id="cv"></canvas></div>
- ${S.tries.length?`<p class="note">내가 쓴 답: ${S.tries.map(t=>`<b style="color:var(--${t.ok?'green':'red'})">${esc(t.v)}${esc(p.u)} ${t.ok?'○':'✗'}</b>`).join(' → ')}</p>`:''}
- ${ro?'':`<div class="tans">답 <span class="slot ed" id="t-0" data-t="0" tabindex="-1" role="textbox">${esc(S.ans||'')}</span> ${esc(p.u)} <button class="btn" data-act="tchk">확인</button><span class="msg no">${esc(msg.t||'')}</span></div>
- <div class="act">${nWrong>=1&&!S.hint?'<button class="btn ghost" data-act="thint">힌트 보기</button>':''}${nWrong>=2?'<button class="btn ghost" data-act="tsol">풀이 보기</button>':''}</div>`}
- ${S.hint?`<div class="hintb">💡 ${esc(p.hint)}</div>`:''}
+ ${it.tries.length?`<p class="note">내가 쓴 답: ${it.tries.map(t=>`<b style="color:var(--${t.ok?'green':'red'})">${esc(t.v)}${esc(p.u)} ${t.ok?'○':'✗'}</b>`).join(' → ')}</p>`:''}
+ ${ro?'':`<div class="tans">답 <span class="slot ed" id="t-0" data-t="0" tabindex="-1" role="textbox">${esc(it.ans||'')}</span> ${esc(p.u)} <button class="btn" data-act="tchk">확인</button><span class="msg no">${esc(msg.t||'')}</span></div>
+ <div class="act">${nWrong>=1&&!it.hint?'<button class="btn ghost" data-act="thint">힌트 보기</button>':''}${nWrong>=2?'<button class="btn ghost" data-act="tsol">풀이 보기</button>':''}</div>`}
+ ${it.hint?`<div class="hintb">💡 ${esc(p.hint)}</div>`:''}
  ${solved?`<div class="good"><b>${nWrong?'끝까지 해냈어요!':'한 번에 정답!'}</b><div class="sol">답: <b>${esc(fmtNum(p.a))}${esc(p.u)}</b></div></div>`:''}
- ${solved||S.solShown||ro?`<div class="solb"><b>풀이</b><br>${esc(p.sol)}</div>`:''}
- ${ro?'<div class="act"><button class="btn" data-act="home">처음으로</button></div>':''}</div>`;
+ ${solved||it.sol||phase!=='run'?`<div class="solb"><b>풀이</b><br>${esc(p.sol)}</div>`:''}
+ <div class="act">${ro&&phase==='run'&&nextUndone>=0?`<button class="btn" data-tgo="${nextUndone}">다음 문제 →</button>`:''}${phase!=='run'?(i<nItems-1?`<button class="btn ghost" data-tgo="${i+1}">다음 문제 →</button>`:'')+'<button class="btn" data-act="home">처음으로</button>':''}</div>
+ ${phase==='done'&&S.items.every(tDone)&&nItems>1?`<p class="note">오늘 ${nItems}문제 중 한 번에 맞힌 문제 ${S.items.filter(x=>x.tries.length&&x.tries[0].ok).length}개</p>`:''}</div>`;
  setupCanvas();
  if(!ro){showPad(false,false);setThinkFocus()}else{padEl.hidden=true;F=null}
 }
-function setThinkFocus(){F={id:'t-0',get:()=>S.ans||'',set:v=>{S.ans=v;const e=$('#t-0');e.textContent=v;e.classList.remove('bad')},max:7};markFocus()}
-function thinkSave(){S.total=elapsed;const nW=S.tries.filter(t=>!t.ok).length,ok=S.tries.some(t=>t.ok);
- S.stamp=ok?(nW?'오답제출':'100'):'제출';S.runs=[{k:'first',sec:elapsed,wrong:nW,at:Date.now()}];saveSheet(S)}
-function tchk(){if(!S.ans){msg={t:'답을 써 주세요.'};renderThink();return}
- const ok=near(+S.ans,S.prob.a);S.tries.push({v:S.ans,ok,at:Date.now()});
- if(ok){stopTimer();phase='done';msg={};toast('정답이에요!')}else{msg={t:S.tries.filter(t=>!t.ok).length>=2?'아직 아니에요. 풀이를 봐도 좋아요.':'다시 생각해 봐요.'};S.ans=''}
- thinkSave();renderThink();if(ok)window.scrollTo({top:0,behavior:'smooth'})}
+function setThinkFocus(){const it=S.items[S.cur];F={id:'t-0',get:()=>it.ans||'',set:v=>{it.ans=v;const e=$('#t-0');e.textContent=v;e.classList.remove('bad')},max:7};markFocus()}
+function thinkSave(){S.total=(S.base||0)+elapsed;const its=S.items;const all=its.every(tDone);
+ S.stamp=!all?'제출':its.every(x=>x.tries.length&&x.tries[0].ok)?'100':its.every(x=>!x.sol)?'오답제출':'제출';
+ S.done=its.filter(tDone).length;S.right=its.filter(x=>x.tries.length&&x.tries[0].ok).length;
+ S.runs=[{k:'first',sec:S.total,wrong:its.reduce((t,x)=>t+x.tries.filter(y=>!y.ok).length,0),at:Date.now()}];
+ const o=clone(S);delete o.base;saveSheet(o)}
+function thinkStep(){if(S.items.every(tDone)){stopTimer();phase='done'}thinkSave();renderThink()}
+function tchk(){const it=S.items[S.cur];if(!it.ans){msg={t:'답을 써 주세요.'};renderThink();return}
+ const ok=near(+it.ans,it.p.a);it.tries.push({v:it.ans,ok,at:Date.now()});
+ if(ok){msg={};toast('정답이에요!')}else{msg={t:it.tries.filter(t=>!t.ok).length>=2?'아직 아니에요. 풀이를 봐도 좋아요.':'다시 생각해 봐요.'};it.ans=''}
+ thinkStep()}
+function tgo(j){msg={};S.cur=j;F=null;renderThink();window.scrollTo({top:0,behavior:'smooth'})}
 
 /* drawing layer */
 let cvCtx=null,drawing=false;
@@ -1015,7 +1063,7 @@ function fmtFr(p,v){const m=/\/(\d+)\]/.exec(p.s);const d=m?+m[1]:12;const n=Mat
 
 /* ---------- events ---------- */
 async function leave(){
- if(view==='think'){stopTimer();if(phase==='run'&&S.tries.length)thinkSave();S=null;F=null;phase='ready';view='home';render();window.scrollTo(0,0);return}
+ if(view==='think'){stopTimer();if(phase==='run')thinkSave();S=null;F=null;phase='ready';view='home';render();window.scrollTo(0,0);return}
  if((phase==='run'||phase==='fix')){const {r}=await modal(`<p>${phase==='run'&&!S.runs.length?'지금 그만두면 이 학습지는 기록되지 않아요.':'지금 그만두면 이번 오답 수정은 기록되지 않아요.'}<br>그만둘까요?</p>`,[{t:'계속 풀기',cls:'btn'},{t:'그만두기'}]);if(r!==1)return}
  stopTimer();S=null;F=null;phase='ready';view='home';render();window.scrollTo(0,0)}
 async function editKids(){
@@ -1025,9 +1073,10 @@ app.addEventListener('click',e=>{
  const t=e.target;let b;
  if((b=t.closest('[data-kid]'))){kidId=b.dataset.kid;lsSet('mm.kid',kidId);render();return}
  if((b=t.closest('[data-week]'))){week=+b.dataset.week;render();return}
+ if(view==='think'&&(b=t.closest('[data-tgo]'))){tgo(+b.dataset.tgo);return}
  if((b=t.closest('[data-run]'))){const v=+b.dataset.run;viewRun=v<0?null:v;renderCalc();return}
  if((b=t.closest('[data-open]'))){const s=store.sheets.get(b.dataset.open);if(!s)return;S=clone(s);F=null;pen=false;viewRun=null;
-   if(S.mode==='think'){phase='done';view='think';render();window.scrollTo(0,0);return}
+   if(S.mode==='think'){thinkNorm(S);S.cur=0;phase='done';view='think';render();window.scrollTo(0,0);return}
    if(S.mode==='calc'){phase=S.res.every(r=>r===true)?'done':'graded';view='calc'}else{view='review'}render();window.scrollTo(0,0);return}
  if(view==='calc'||view==='word'||view==='think'){
   const sl=t.closest('.slot.ed');if(sl){focusEl(sl);return}
@@ -1052,8 +1101,8 @@ app.addEventListener('click',e=>{
  else if(a==='think'){openThink();window.scrollTo(0,0)}
  else if(a==='anl'){S=null;view='anl';render();window.scrollTo(0,0)}
  else if(a==='tchk')tchk();
- else if(a==='thint'){S.hint=true;thinkSave();renderThink()}
- else if(a==='tsol'){S.solShown=true;stopTimer();phase='done';thinkSave();renderThink()}
+ else if(a==='thint'){S.items[S.cur].hint=true;thinkSave();renderThink()}
+ else if(a==='tsol'){S.items[S.cur].sol=true;thinkStep()}
  else if(a==='pdraw'||a==='perase'){penMode=a==='perase'?'erase':'draw';const bar=document.querySelector('.bar .tool');bar.innerHTML=toolHTML()}
  else if(a==='word'){newWord();window.scrollTo(0,0)}
  else if(a==='kids')editKids();
