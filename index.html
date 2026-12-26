@@ -791,7 +791,7 @@ function renderHome(){
   <div class="modes">
    <button class="mode c" data-act="calc"><div><h2>연산</h2><p>${pg.step<pg.len?`${pg.step+1}단계 · ${esc(TOP[k.lv][pg.step].name)}`:'모든 단계 통과! 섞어서 복습해요'}</p></div><div><div class="eg">${rich((TOP[k.lv][pg.step]||TOP[k.lv][pg.len-1]).eg)} …</div><div class="goal">오늘 ${tc} / ${DAY_GOAL}문제${tc>=DAY_GOAL?' · 목표 달성!':''}</div><div class="gbar"><i style="width:${Math.min(100,tc/DAY_GOAL*100)}%"></i></div></div></button>
    <button class="mode t" data-act="think"><div><h2>최상위 사고력</h2><p>하루에 4문제, 깊이 생각해서 풀어요</p></div><div class="eg">${thinkToday?(thinkToday.stamp==='100'||thinkToday.stamp==='오답제출'?'오늘 문제 해결 ✓':(thinkToday.done!=null&&thinkToday.items&&thinkToday.done>=thinkToday.items.length?'오늘 문제 마침 ✓':`오늘 ${thinkToday.done||0}/${(thinkToday.items||[0]).length} 풀었어요`)):'오늘의 4문제'}</div></button>
-   <button class="mode w" data-act="word"><div><h2>문장제</h2><p>끊고, 동그라미·밑줄 치고, 말로 식을 세운 다음 숫자로</p></div><div class="eg">${WN[band(k.lv)]}문제 한 세트</div></button>
+   <button class="mode w" data-act="word"><div><h2>문장제</h2><p>끊고, 동그라미·밑줄 치고, 말로 식을 세운 다음 숫자로</p></div><div class="eg">${sheetsOf(k.id).some(s=>s.mode==='word'&&s.date===today())?'오늘 문제 마침 ✓':WN[band(k.lv)]+'문제 한 세트'}</div></button>
   </div>
   ${adminView()?`<a class="ext" href="https://www.11math.com/calc" target="_blank" rel="noopener"><b>일일수학(11math) 연산문제지 ↗</b><span>${esc(LV[k.lv].name.replace('초등 ',''))} 문제지를 골라 보거나 인쇄해요 · 새 창에서 열려요 · 관리자에게만 보여요</span></a>`:''}
   <section>
@@ -987,7 +987,9 @@ function setupCanvas(){const cv=$('#cv'),w=$('#wrap');if(!cv||!w)return;const dp
 
 /* ---------- 문장제 ---------- */
 function newWord(){
- const k=kidOf(kidId),list=WT[band(k.lv)];const idx=shuffle(list.map((_,i)=>i)).slice(0,WN[band(k.lv)]);
+ const k0=kidOf(kidId),ex=sheetsOf(k0.id).find(s=>s.mode==='word'&&s.date===today());
+ if(ex){S=clone(ex);F=null;phase='done';view='review';render();return}
+ const k=k0,list=WT[band(k.lv)];const idx=shuffle(list.map((_,i)=>i)).slice(0,WN[band(k.lv)]);
  const probs=idx.map(i=>mkWord(list[i],i));
  const no=sheetsOf(k.id).filter(s=>s.mode==='word').length+1;
  S={id:newId(),kid:k.id,mode:'word',lv:k.lv,topic:'word',tname:'문장제 '+LV[k.lv].short,no,date:today(),ts:Date.now(),probs,st:probs.map(()=>({step:0,cuts:[],marks:{},eq:[],nums:{},unit:'',miss:[0,0,0],shown:[0,0,0]})),cur:0,runs:[],total:0,stamp:''};
@@ -1033,7 +1035,7 @@ function renderWord(){
  const good=st.step>=3?`<div class="good"><b>잘했어요!</b><div class="sol">답: <b style="font-size:22px">${rich(fmtAns(p))}${esc(p.u)}</b></div><div class="act">${i<S.probs.length-1?'<button class="btn" data-act="nextp">다음 문제 →</button>':allDone?'<span class="msg yes">모든 문제를 풀었어요. 위의 “제출”을 눌러요!</span>':''}</div></div>`:'';
  app.innerHTML=`${barHTML(false)}
  <div class="paper"><div class="sh-head"><div><div class="code">${esc(LV[S.lv].short)} 문장제 · #${esc(S.no)}</div><h1>문장제 학습지</h1></div><div class="meta">이름 <b>${esc(k.name)}</b><br>날짜 <b>${esc(S.date)}</b></div></div>
- ${S.runs.length?`<div class="result"><b>제출 완료</b><span>걸린 시간 ${fmtL(S.total)}</span><span>다시 고친 횟수 ${S.miss||0}번</span><button class="pill hot" data-act="home">처음으로</button></div>`:''}
+ ${S.runs.length?`<div class="result"><b>${S.date===today()?'오늘 문장제 마침 ✓':'제출 완료'}</b><span>걸린 시간 ${fmtL(S.total)}</span><span>다시 고친 횟수 ${S.miss||0}번</span><button class="pill hot" data-act="home">처음으로</button></div>`:''}
  <div class="wrap${phase==='ready'?' locked':''}"><div class="pbs" style="display:block">
   <div class="wtop">${S.probs.map((_,j)=>`<button class="dot${j===i?' cur':''}${S.st[j].step>=3?' dn':''}" data-goto="${j}" ${phase==='ready'?'disabled':''}>${j+1}</button>`).join('')}</div>
   <p class="wp" id="wp">${wordText(p,st,st.step===0)}</p>
@@ -1086,6 +1088,7 @@ function renderReview(){
  const k=kidOf(S.kid);
  app.innerHTML=`<div class="bar"><button class="back" data-act="home" aria-label="뒤로">‹</button><h2 style="font-size:24px">${esc(k.name)} · 문장제 #${esc(S.no)}</h2></div>
  <div class="paper"><div class="result"><b>${S.stamp==='100'?'한 번에 모두 정답!':'완료'}</b><span>${esc(S.date)}</span><span>걸린 시간 ${fmtL(S.total)}</span><span>다시 고친 횟수 ${S.miss||0}번</span></div>
+ ${S.date===today()?'<p class="good" style="padding:12px 16px;margin:10px 0"><b>오늘 문장제 마침 ✓</b> 내일 새 문제가 나와요.</p>':''}
  ${S.probs.map((p,i)=>{const st={marks:{},cuts:[]};parseWords(p.s).forEach((w,k)=>{if(w.tag==='g')st.marks[k]='o';if(w.tag==='a')st.marks[k]='u';if(w.cut)st.cuts.push(k)});
   const ex=p.ex.map(t=>typeof t==='number'?{c:t}:{o:t});const m=S.st[i].miss;
   return `<div class="rv"><b>문제 ${i+1}</b><p class="wp">${wordText(p,st,false)}</p><div class="sol"><div class="eqw">${ex.map(t=>t.c!=null?esc(p.c[t.c][0]):esc(t.o)).join(' ')}</div><div>${ex.map(t=>t.c!=null?(p.fr?rich(fmtFr(p,p.c[t.c][1])):fmtNum(p.c[t.c][1])):esc(t.o)).join(' ')}</div><div>답: <b>${rich(fmtAns(p))}${esc(p.u)}</b></div><div class="note">다시 고친 횟수: 문제 읽기 ${m[0]} · 말로 식 ${m[1]} · 숫자 식 ${m[2]}</div></div></div>`}).join('')}</div>`}
