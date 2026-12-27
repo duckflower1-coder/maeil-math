@@ -8,9 +8,17 @@
 - **문장제**: ① 문장 끊기 · 주어진 것 동그라미 · 구하는 것 밑줄 → ② 말로 식 쓰기 → ③ 숫자로 바꾸고 답·단위 쓰기.
 
 ## 구조
-- `index.html` — 앱 전체(빌드 도구 없음)
-- `scripts/build.mjs` — `dist/`에 복사하고 환경 변수로 `config.js` 생성
-- `supabase/migrations/` — `mm_kids`(아이별 과정), `mm_sheets`(학습지) 테이블과 RLS
+- `src/index.html`, `src/shell.js`, `src/styles.css`: 누구나 받는 부분. 로그인, 승인 확인, 앱 설치 안내만 있어요.
+- `src/app.js`: 앱 본체(문제 생성·채점·기록). 공개 파일로 배포하지 않아요.
+- `server/app.mjs`: `GET /api/app`. 로그인 토큰으로 부모이거나 승인된 아이인지 확인한 뒤에만 앱 본체를 내려줘요.
+- `public/`: 앱 아이콘과 `manifest.webmanifest` (바탕화면 앱 설치)
+- `scripts/build.mjs`: 코드를 난독화하고 `.vercel/output`(Build Output API)을 만들어요. 보안 헤더(CSP 등)도 여기 있어요.
+- `supabase/migrations/`: `mm_kids`(아이별 과정), `mm_sheets`(학습지) 테이블과 RLS
+
+## 보안
+- 브라우저에 보이는 Supabase publishable 키는 공개용이에요. 데이터는 RLS가 지켜요: 로그인 안 하면 접근 불가, 아이는 자기 기록만, 부모만 전체.
+- 승인되지 않은 사람은 앱 코드를 받을 수 없어요. 승인된 사람의 브라우저에는 난독화된 코드가 내려가므로 완전히 숨길 수는 없어요. 비밀 값은 `src/`에 넣지 마세요.
+- 외부 스크립트나 새 API 주소를 쓰려면 `scripts/build.mjs`의 CSP에 추가해야 해요.
 
 ## 배포 (Vercel)
 `main`에 푸시하면 자동 배포. 프로젝트 환경 변수:
