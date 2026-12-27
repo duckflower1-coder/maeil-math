@@ -28,7 +28,7 @@ const obfuscate = (file, edit = (s) => s) => JsObfuscator.obfuscate(edit(readFil
 
 cpSync('public', st, { recursive: true });
 copyFileSync('src/index.html', `${st}/index.html`);
-for (const f of ['install.html', 'install.js']) copyFileSync(`src/${f}`, `${st}/${f}`);
+for (const f of ['install.html', 'install.js', 'guide.html', 'guide.js']) copyFileSync(`src/${f}`, `${st}/${f}`);
 copyFileSync('src/styles.css', `${st}/styles.css`);
 const sbRoot = dirname(createRequire(import.meta.url).resolve('@supabase/supabase-js/package.json'));
 copyFileSync(join(sbRoot, 'dist/umd/supabase.js'), `${st}/vendor/supabase.js`);
@@ -60,7 +60,7 @@ const csp = [
 ].join('; ');
 writeFileSync(`${out}/config.json`, JSON.stringify({
   version: 3,
-  overrides: { 'install.html': { path: 'install', contentType: 'text/html; charset=utf-8' } },
+  overrides: Object.fromEntries(['install', 'guide'].map((p) => [`${p}.html`, { path: p, contentType: 'text/html; charset=utf-8' }])),
   routes: [
     {
       src: '/(.*)',
