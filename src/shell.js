@@ -9,6 +9,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const hero=p=>`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>${p}</p></div></div></div>`;
 const btn=(act,t,cls='btn ghost')=>`<button class="${cls}" type="button" data-shell="${act}">${t}</button>`;
 let user=null,started=false;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+/* 주소로 처음 온 사람은 설치 페이지로 보낸다. 앱 창, 로그인하고 돌아온 주소, "웹으로 열기"(?web=1)는 그대로 둔다 */
+const toInstall=!standalone()&&!location.search&&!location.hash;
 
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
 
@@ -56,9 +59,9 @@ async function start(){
 sb.auth.onAuthStateChange((ev,session)=>{
  const u=session&&session.user||null;
  /* 로그아웃하거나 계정이 바뀌면 새로 열어서 앞 사람의 기록과 앱 코드를 화면·메모리에서 비운다 */
- if(user&&(!u||u.id!==user.id)){location.replace('/');return}
+ if(user&&(!u||u.id!==user.id)){location.replace('/?web=1');return}
  user=u;
- if(!u)showLogin();else setTimeout(start,0);
+ if(!u){if(toInstall)location.replace('/install');else showLogin()}else setTimeout(start,0);
 });
 
 app.addEventListener('click',async e=>{
@@ -76,7 +79,6 @@ app.addEventListener('click',async e=>{
 
 /* ---------- 앱 설치 ---------- */
 const inst=$('#inst');
-const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const dismissed=()=>{try{return localStorage.getItem('mm.inst')==='no'}catch(e){return false}};
 let prompt=null;
 function showInstall(text,canInstall){

@@ -9,6 +9,7 @@
 
 ## 구조
 - `src/index.html`, `src/shell.js`, `src/styles.css`: 누구나 받는 부분. 로그인, 승인 확인, 앱 설치 안내만 있어요.
+- `src/install.html`, `src/install.js`: 앱 설치 전용 페이지 `/install`. 로그인 전에 주소로 들어온 사람도 여기로 와요(`/?web=1`은 제외).
 - `src/app.js`: 앱 본체(문제 생성·채점·기록). 공개 파일로 배포하지 않아요.
 - `server/app.mjs`: `GET /api/app`. 로그인 토큰으로 부모이거나 승인된 아이인지 확인한 뒤에만 앱 본체를 내려줘요.
 - `public/`: 앱 아이콘과 `manifest.webmanifest` (바탕화면 앱 설치)
