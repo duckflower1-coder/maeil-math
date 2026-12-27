@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.maeilmath.app",
+      "sha256_cert_fingerprints": [
+        "7D:ED:79:63:31:AD:75:1A:2F:75:B4:A6:B1:12:10:89:64:C4:5C:35:E8:AE:18:CD:71:EA:80:1B:9C:A5:89:E8"
+      ]
+    }
+  }
+]

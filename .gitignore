@@ -2,3 +2,11 @@ node_modules/
 dist/
 .vercel/
 .env*
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+*.jks
+*.aab
+*.apk

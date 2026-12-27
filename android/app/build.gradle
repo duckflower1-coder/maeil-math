@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+// 업로드 키는 저장소에 넣지 않는다. android/keystore.properties (storeFile, storePassword, keyAlias, keyPassword)
+def ksFile = rootProject.file('keystore.properties')
+def ks = new Properties()
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+
+android {
+    namespace 'kr.maeilmath.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'kr.maeilmath.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 1          // 스토어에 새 파일을 올릴 때마다 1씩 올린다
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (ksFile.exists()) {
+            upload {
+                storeFile file(ks['storeFile'])
+                storePassword ks['storePassword']
+                keyAlias ks['keyAlias']
+                keyPassword ks['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            if (ksFile.exists()) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

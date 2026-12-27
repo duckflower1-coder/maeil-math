@@ -452,6 +452,7 @@ async function sbLoad(){
   sb.from('mm_kids').select('kid,lv'),
   sb.from('kc_groups').select('id,name,sort,active').order('sort')]);
  if(d&&!d.error)kgroups=d.data||[];
+ if(isAdmin()){const {count}=await sb.from('mm_delete_requests').select('user_id',{count:'exact',head:true});delReqs=count||0}
  if(a.error){store.state='err'}else{const m=new Map();a.data.forEach(r=>{if(r.data&&typeof r.data==='object')m.set(r.id,r.data)});store.sheets=m;store.state='ok'}
  if(!b.error){const L=new Map((c.data||[]).map(r=>[r.kid,r.lv]));
   kids=b.data.filter(x=>isAdmin()||x.id===me.kid).sort((x,y)=>(y.family?1:0)-(x.family?1:0)).map(x=>({id:x.id,name:String(x.name||x.id).slice(0,12),family:!!x.family,group:x.group_id||null,lv:L.get(x.id)?normLv(L.get(x.id)):x.family?(KC_LV[x.level]||gradeLv(x.grade)||'g3'):(gradeLv(x.grade)||'g3')}));
@@ -460,6 +461,7 @@ async function sbLoad(){
  if(view==='home'||view==='topics'||view==='anl')render();
 }
 /* ---------- ui state ---------- */
+let delReqs=0;
 let view='home',week=0,S=null,phase='ready',elapsed=0,t0=0,tick=null,F=null,pen=false,penMode='draw',viewRun=null;
 const adminView=isAdmin;
 let tool='o',badW=new Set(),badCut=new Set(),badN=new Set(),badU=false,msg={};
@@ -511,6 +513,8 @@ function renderHome(){
    ${note}
    ${groups.length?groups.map(g=>`<div class="grp"><i>${g.mode==='calc'?'연산':g.mode==='word'?'문장제':'사고력'}</i>${esc(g.name)}</div><div class="cards">${g.items.map(cardHTML).join('')}</div>`).join(''):`<div class="empty" style="margin-top:14px">이 주에 제출한 학습지가 아직 없어요.</div>`}
   </section>
+  ${adminView()&&delReqs?`<p class="note"><b>계정 삭제 요청 ${delReqs}건</b>이 있어요. 30일 안에 처리해 주세요.</p>`:''}
+  <p class="note links"><a href="/privacy.html">개인정보처리방침</a> · <a href="/#delete">계정 삭제 요청</a></p>
  </div>`;
 }
 function cardHTML(s){const[cls,txt]=stampInfo(s);
