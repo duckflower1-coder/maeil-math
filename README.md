@@ -31,6 +31,6 @@
 - 같은 Supabase의 **Google 로그인**과 `kc_profiles` 승인 정보를 그대로 씁니다.
 - 아이 계정(체크리스트에서 부모님이 승인한 계정) → 자기 기록만 보고 씁니다.
 - 부모(관리자) 계정(`kc_profiles.role = 'parent'`) → 세 아이 기록을 모두 보고, 아이별 과정을 바꿉니다.
-- 승인 전 계정은 체크리스트 앱에서 승인 요청 → 부모님 승인 후 사용.
+- 처음 온 계정은 매일수학에서 이름을 적어 신청하고, 전체 회원관리 사이트(member-admin 저장소)에서 승인합니다 (`mm_access`).
 - 학생 명단·이름은 `kc_students`(active)를 따릅니다. 가족이 아닌 학생도 체크리스트에서 승인되면 자기 기록만 쓸 수 있어요. 학년은 관리자가 "과정 바꾸기"에서 정하고, 정하지 않으면 학생 정보의 학년을 따라요.
 - Supabase → Authentication → URL Configuration → Redirect URLs 에 이 사이트 주소가 있어야 Google 로그인 후 돌아옵니다.

@@ -2,13 +2,12 @@
    문제 생성·채점 등 앱 본체(src/app.js)는 승인된 계정으로 /api/app 을 불러야 받을 수 있다. */
 (()=>{
 const CFG=__MM_CONFIG__; /* 빌드할 때 {url,key} 로 바뀐다 */
-const CHECKLIST_URL='https://kids-checklist-gamma.vercel.app';
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hero=p=>`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>${p}</p></div></div></div>`;
 const btn=(act,t,cls='btn ghost')=>`<button class="${cls}" type="button" data-shell="${act}">${t}</button>`;
-let user=null,started=false;
+let user=null,mine=null,started=false;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 /* 주소로 처음 온 사람은 설치 페이지로 보낸다. 앱 창, 로그인하고 돌아온 주소, "웹으로 열기"(?web=1)는 그대로 둔다 */
 const toInstall=!standalone()&&!location.search&&!location.hash;
@@ -22,18 +21,33 @@ function showNewPassword(){
  loginBox.newPassword($('#lbx'),{...box,done(){location.replace('/?web=1')}});
 }
 function showLogin(msg=''){
- app.innerHTML=`${hero('신문읽기·체크리스트와 같은 계정으로 로그인해요')}
+ app.innerHTML=`${hero('로그인한 다음 이름을 적어 신청하면 관리자가 승인해요')}
  <div class="wrapw"><div class="login"><h2>로그인</h2>
  <p class="note">아이는 자기 계정으로 들어오면 자기 기록만, 부모님(관리자) 계정은 세 아이 기록을 모두 볼 수 있어요.</p>
  <div id="lbx"></div></div></div>`;
  loginBox($('#lbx'),{...box,note:msg});
 }
 const showBoot=()=>{app.innerHTML=hero('계정을 확인하는 중이에요…')};
+/* 매일수학은 다른 앱과 따로 신청하고 승인받는다 (전체 회원관리 사이트에서 승인) */
 function showNoAccess(){
- app.innerHTML=`${hero('아직 승인되지 않은 계정이에요')}
- <div class="wrapw"><div class="login"><h2>부모님 승인이 필요해요</h2>
- <p class="note"><b>${esc(user&&user.email||'')}</b> 계정은 아직 아이와 연결되지 않았어요. 체크리스트 앱에 같은 계정으로 들어가 승인을 요청하고, 부모님이 승인하면 여기서도 바로 쓸 수 있어요.</p>
- <div class="act"><a class="btn" href="${CHECKLIST_URL}" target="_blank" rel="noopener">체크리스트 앱 열기</a>${btn('retry','다시 확인')}${btn('logout','다른 계정으로')}</div></div></div>`;
+ const st=mine&&mine.status||'new',ask=st==='new'||st==='rejected';
+ const [h,t,p]={
+  pending:['승인을 기다리고 있어요','승인 대기',`${esc(mine&&mine.requested_name||'')} 이름으로 신청했어요. 관리자가 승인하면 바로 쓸 수 있어요.`],
+  expired:['사용 기간이 끝났어요','다시 쓰려면','관리자가 기간을 늘리면 지금까지의 기록 그대로 다시 쓸 수 있어요.'],
+  rejected:['지금은 쓸 수 없는 계정이에요','다시 신청하기','관리자에게 문의하거나 이름을 적어 다시 신청해 주세요.'],
+  new:['매일수학을 신청해 주세요','가입 신청','공부할 아이 이름을 적어 신청하면 관리자가 확인하고 승인해요.'],
+ }[st]||['계정을 다시 확인해 주세요','확인이 필요해요','다시 확인을 눌러 주세요.'];
+ app.innerHTML=`${hero(h)}
+ <div class="wrapw"><div class="login"><h2>${t}</h2><p class="note">${p}</p>
+ ${ask?`<form id="rq"><label class="note" for="rn">아이 이름</label><input id="rn" maxlength="20" required autocomplete="off" value="${esc(mine&&mine.requested_name||'')}" style="width:100%;min-height:48px;margin:4px 0 12px;padding:10px 12px;border:1px solid #8a8f98;border-radius:10px;font:inherit;font-size:16px"><button class="btn">신청하기</button></form><p class="note" id="rm" role="alert"></p>`:''}
+ <p class="note">${esc(user&&user.email||'')}</p>
+ <div class="act">${ask?'':btn('retry','다시 확인')}${btn('logout','다른 계정으로')}</div></div></div>`;
+ const f=$('#rq');if(f)f.onsubmit=async e=>{
+  e.preventDefault();const b=f.querySelector('button');b.disabled=true;
+  const {data,error}=await sb.rpc('mm_request',{p_name:$('#rn').value});
+  if(error){b.disabled=false;$('#rm').textContent=/[가-힣]/.test(error.message)?error.message:'신청하지 못했어요. 잠시 뒤에 다시 해 주세요.';return}
+  mine=data;showNoAccess();
+ };
 }
 function showError(){
  app.innerHTML=`${hero('앱을 불러오지 못했어요')}
@@ -49,9 +63,10 @@ async function start(){
  if(started||!user)return;
  started=true;showBoot();
  try{
-  const {data:me,error}=await sb.rpc('kc_ensure_profile');
+  const {data:me,error}=await sb.rpc('mm_me');
   if(error)throw error;
-  if(!(me&&me.status==='approved'&&(me.role==='parent'||me.kid))){started=false;showNoAccess();return}
+  mine=me;
+  if(!(me&&me.status==='approved')){started=false;showNoAccess();return}
   const {data:{session}}=await sb.auth.getSession();
   const r=await fetch('/api/app',{headers:{authorization:'Bearer '+session.access_token},cache:'no-store'});
   if(r.status===403){started=false;showNoAccess();return}
