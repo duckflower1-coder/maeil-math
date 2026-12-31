@@ -15,12 +15,18 @@ const toInstall=!standalone()&&!location.search&&!location.hash;
 
 const sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
 
+/* 로그인 상자(loginbox.js)는 모든 사이트가 같다. 로그인하면 아래 onAuthStateChange 가 이어받는다 */
+const box={auth:async()=>sb.auth,redirect:location.origin+'/',open:location.origin+'/?web=1',color:'#2d56d6'};
+function showNewPassword(){
+ app.innerHTML=`${hero('새 비밀번호를 정해 주세요')}<div class="wrapw"><div class="login"><div id="lbx"></div></div></div>`;
+ loginBox.newPassword($('#lbx'),{...box,done(){location.replace('/?web=1')}});
+}
 function showLogin(msg=''){
- app.innerHTML=`${hero('신문읽기·체크리스트와 같은 Google 계정으로 로그인해요')}
+ app.innerHTML=`${hero('신문읽기·체크리스트와 같은 계정으로 로그인해요')}
  <div class="wrapw"><div class="login"><h2>로그인</h2>
  <p class="note">아이는 자기 계정으로 들어오면 자기 기록만, 부모님(관리자) 계정은 세 아이 기록을 모두 볼 수 있어요.</p>
- <div class="act">${btn('google','Google 계정으로 로그인','btn')}</div>
- <p class="note" id="lmsg">${esc(msg)}</p></div></div>`;
+ <div id="lbx"></div></div></div>`;
+ loginBox($('#lbx'),{...box,note:msg});
 }
 const showBoot=()=>{app.innerHTML=hero('계정을 확인하는 중이에요…')};
 function showNoAccess(){
@@ -61,19 +67,13 @@ sb.auth.onAuthStateChange((ev,session)=>{
  /* 로그아웃하거나 계정이 바뀌면 새로 열어서 앞 사람의 기록과 앱 코드를 화면·메모리에서 비운다 */
  if(user&&(!u||u.id!==user.id)){location.replace('/?web=1');return}
  user=u;
- if(!u){if(toInstall)location.replace('/install');else showLogin()}else setTimeout(start,0);
+ if(!u){if(toInstall)location.replace('/install');else showLogin()}else if(loginBox.recovering)showNewPassword();else setTimeout(start,0);
 });
 
 app.addEventListener('click',async e=>{
  const b=e.target.closest('[data-shell]');if(!b)return;
  const a=b.dataset.shell;
- if(a==='google'){
-  const say=t=>{const m=$('#lmsg');if(m)m.textContent=t};
-  say('Google로 이동하는 중…');
-  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/',queryParams:{prompt:'select_account'}}});
-  if(error)say('로그인하지 못했어요: '+error.message);
- }
- else if(a==='logout')sb.auth.signOut();
+ if(a==='logout')sb.auth.signOut();
  else if(a==='retry')start();
 });
 
