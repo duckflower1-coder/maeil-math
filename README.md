@@ -34,3 +34,10 @@
 - 처음 온 계정은 시나몬(수학)에서 이름을 적어 신청하고, 전체 회원관리 사이트(member-admin 저장소)에서 승인합니다 (`mm_access`).
 - 학생 명단·이름은 `kc_students`(active)를 따릅니다. 가족이 아닌 학생도 체크리스트에서 승인되면 자기 기록만 쓸 수 있어요. 학년은 관리자가 "과정 바꾸기"에서 정하고, 정하지 않으면 학생 정보의 학년을 따라요.
 - Supabase → Authentication → URL Configuration → Redirect URLs 에 이 사이트 주소가 있어야 Google 로그인 후 돌아옵니다.
+
+## Android 앱 (Google Play)
+`android/` 는 이 웹앱을 주소창 없이 여는 Trusted Web Activity 앱이에요(`kr.maeilmath.app`). 화면과 기능은 웹을 고쳐 배포하면 바로 바뀌고, 앱 이름·아이콘·주소·targetSdk 를 바꿀 때만 새 파일을 올려요.
+- 빌드: `android/keystore.properties`(업로드 키 정보, 저장소에 넣지 않음)를 두고 `cd android && ./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`. 올릴 때마다 `versionCode` 를 1씩 올려요.
+- `public/.well-known/assetlinks.json`: 주소창을 없애려면 Play Console "앱 서명"의 **앱 서명 키 SHA-256** 도 여기에 추가해야 해요(지금은 업로드 키만 있음).
+- `src/privacy.html`, `src/delete-account.html`: 운영자 이름과 연락처는 환경 변수 `PRIVACY_OWNER_NAME`, `PRIVACY_OWNER_EMAIL` 로 넣어요.
+- 계정 삭제 요청은 `mm_delete_requests` 에 쌓이고 관리자 홈에 건수가 보여요. 실제 삭제는 관리자가 해요.

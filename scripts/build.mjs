@@ -27,6 +27,13 @@ const obfuscate = (file, edit = (s) => s) => JsObfuscator.obfuscate(edit(readFil
 }).getObfuscatedCode();
 
 cpSync('public', st, { recursive: true });
+// 개인정보처리방침·계정 삭제 안내에 들어갈 운영자 이름과 연락처는 저장소에 적지 않고 환경 변수로 넣는다
+const escHtml = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+for (const f of ['privacy.html', 'delete-account.html']) {
+  writeFileSync(`${st}/${f}`, readFileSync(`src/${f}`, 'utf8')
+    .replaceAll('__OWNER_NAME__', () => escHtml(env.PRIVACY_OWNER_NAME || '(운영자 이름 준비 중)'))
+    .replaceAll('__OWNER_EMAIL__', () => escHtml(env.PRIVACY_OWNER_EMAIL || '(연락처 준비 중)')));
+}
 copyFileSync('src/index.html', `${st}/index.html`);
 for (const f of ['install.html', 'install.js', 'guide.html', 'guide.js', 'loginbox.js']) copyFileSync(`src/${f}`, `${st}/${f}`);
 copyFileSync('src/styles.css', `${st}/styles.css`);

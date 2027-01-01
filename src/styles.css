@@ -206,6 +206,13 @@ details.anl summary{cursor:pointer;font-weight:700;min-height:32px}details.anl .
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .setupbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:var(--paper);border-bottom:2px solid var(--line);padding:8px 16px;font-weight:700}
 .setupbar[hidden]{display:none}
+.links{text-align:center;margin:22px 0}
+.links a,.doc a{color:inherit}
+.doc{max-width:760px;margin:0 auto;padding:22px 16px 60px;line-height:1.75}
+.doc h2{font-size:22px;margin:28px 0 6px}
+.doc ul{padding-left:20px;margin:6px 0}
+.doc table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}
+.doc th,.doc td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
 /* 설치 안내 /guide */
 .g-body main,.g-body header{word-break:keep-all}
 .g-wrap{max-width:860px;margin:0 auto;padding:0 18px}
