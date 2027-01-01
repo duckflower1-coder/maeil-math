@@ -9,7 +9,7 @@
 
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
-        <!-- 매일수학 웹앱을 Chrome 으로 주소창 없이 연다 (Trusted Web Activity).
+        <!-- 시나몬(수학) 웹앱을 Chrome 으로 주소창 없이 연다 (Trusted Web Activity).
              Google 로그인이 막히는 WebView 는 쓰지 않는다. -->
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"

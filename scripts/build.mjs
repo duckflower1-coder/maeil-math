@@ -35,6 +35,7 @@ for (const f of ['privacy.html', 'delete-account.html']) {
     .replaceAll('__OWNER_EMAIL__', () => escHtml(env.PRIVACY_OWNER_EMAIL || '(연락처 준비 중)')));
 }
 copyFileSync('src/index.html', `${st}/index.html`);
+for (const f of ['install.html', 'install.js', 'guide.html', 'guide.js', 'loginbox.js']) copyFileSync(`src/${f}`, `${st}/${f}`);
 copyFileSync('src/styles.css', `${st}/styles.css`);
 const sbRoot = dirname(createRequire(import.meta.url).resolve('@supabase/supabase-js/package.json'));
 copyFileSync(join(sbRoot, 'dist/umd/supabase.js'), `${st}/vendor/supabase.js`);
@@ -66,6 +67,7 @@ const csp = [
 ].join('; ');
 writeFileSync(`${out}/config.json`, JSON.stringify({
   version: 3,
+  overrides: Object.fromEntries(['install', 'guide'].map((p) => [`${p}.html`, { path: p, contentType: 'text/html; charset=utf-8' }])),
   routes: [
     {
       src: '/(.*)',

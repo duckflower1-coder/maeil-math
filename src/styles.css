@@ -208,10 +208,35 @@ details.anl summary{cursor:pointer;font-weight:700;min-height:32px}details.anl .
 .setupbar[hidden]{display:none}
 .links{text-align:center;margin:22px 0}
 .links a,.doc a{color:inherit}
-.idlogin{margin-top:16px}
-.idlogin summary{cursor:pointer;color:var(--mute);padding:8px 0}
 .doc{max-width:760px;margin:0 auto;padding:22px 16px 60px;line-height:1.75}
 .doc h2{font-size:22px;margin:28px 0 6px}
 .doc ul{padding-left:20px;margin:6px 0}
 .doc table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}
 .doc th,.doc td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+/* 설치 안내 /guide */
+.g-body main,.g-body header{word-break:keep-all}
+.g-wrap{max-width:860px;margin:0 auto;padding:0 18px}
+.g-body .hero h1{font-size:clamp(32px,7vw,46px)}.g-body .hero p{margin:8px 0 0}
+.g-body section{margin:30px 0 44px}.g-body h2{font-size:30px}.g-body section>p{margin:8px 0 14px}
+.g-go{display:inline-grid;place-items:center;text-decoration:none;margin-bottom:16px}
+.g-dev{background:var(--paper);border:2px solid var(--line);border-radius:16px;margin:10px 0;padding:0 16px}
+.g-dev summary{cursor:pointer;padding:14px 0;min-height:52px}.g-dev summary b{font-family:Jua;font-weight:400;font-size:22px;margin:0 10px 0 4px}.g-dev summary span{color:var(--mute);font-size:15px}
+.g-dev .note{font-size:15px;margin:0 0 14px}
+.g-steps{list-style:none;counter-reset:g;margin:4px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.g-steps li{counter-increment:g}
+.g-steps p{margin:8px 0 0;padding-left:34px;position:relative}
+.g-steps p::before{content:counter(g);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--sun);color:#1f1c15;font-weight:700;font-size:15px;display:grid;place-items:center}
+.g-pic{background:#fff3c9;border-radius:12px;overflow:hidden}.g-pic svg{display:block;width:100%;max-width:400px;margin:0 auto;font-family:"Noto Sans KR",sans-serif}
+.g-tip{background:var(--soft);border-radius:12px;padding:12px 16px}
+.g-faq dt{font-weight:700;margin-top:16px}.g-faq dd{margin:4px 0 0;overflow-wrap:anywhere}
+/* 앱 설치 /install (체크리스트 앱과 같은 모양) */
+.ins{max-width:440px;margin:0 auto;padding:32px 20px 40px;display:grid;gap:14px;justify-items:center;text-align:center}
+.ins h1{font-size:28px}.ins h2{font-size:24px}.ins h3{font-size:17px;margin-top:8px}.ins p{margin:0;word-break:keep-all}
+.ins #guide{width:100%;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:24px 18px;display:grid;gap:14px;justify-items:center}
+.ins .btn{text-decoration:none;display:grid;place-items:center}
+.ins .ins-go{background:var(--sun);color:#1f1c15;font-size:21px;padding:14px 20px;width:100%}
+.ins-steps{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:10px;text-align:left}
+.ins-steps li{display:flex;align-items:center;gap:14px;background:var(--bg);border-radius:14px;padding:12px 14px;word-break:keep-all}
+.ins-ic{flex:none;width:44px;height:44px;border-radius:12px;background:var(--soft);color:var(--ink);display:grid;place-items:center}.ins-ic svg{width:26px;height:26px}
+.ins-url{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.ins-web{font-size:14px;color:var(--mute)}
