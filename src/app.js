@@ -1,4 +1,4 @@
-/* 매일수학 앱 본체. 공개 파일로 배포하지 않고, 승인된 계정에만 /api/app 이 내려준다. shell.js 가 로그인·승인을 확인한 뒤 mmStart(ctx) 를 부른다. */
+/* 시나몬(수학) 앱 본체. 공개 파일로 배포하지 않고, 승인된 계정에만 /api/app 이 내려준다. shell.js 가 로그인·승인을 확인한 뒤 mmStart(ctx) 를 부른다. */
 window.mmStart=ctx=>{
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -485,7 +485,7 @@ function render(){
 }
 function weekRange(off){const d=new Date();d.setHours(0,0,0,0);const day=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-day-7*off);const sun=new Date(mon);sun.setDate(mon.getDate()+6);return[mon,sun]}
 function renderHome(){
- if(!kids.length){app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>아이 명단을 불러오지 못했어요</p></div></div></div><div class="wrapw"><div class="empty" style="margin-top:14px">인터넷 연결을 확인한 뒤 <button class="lnk" data-act="recheck">다시 불러오기</button> <button class="lnk" data-act="logout">로그아웃</button></div></div>`;return}
+ if(!kids.length){app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>시나몬(수학)</h1><p>아이 명단을 불러오지 못했어요</p></div></div></div><div class="wrapw"><div class="empty" style="margin-top:14px">인터넷 연결을 확인한 뒤 <button class="lnk" data-act="recheck">다시 불러오기</button> <button class="lnk" data-act="logout">로그아웃</button></div></div>`;return}
  const k=kidOf(kidId);const now=new Date();const pg=progOf(k),tc=todayCount(k);const thinkToday=sheetsOf(k.id).find(s=>s.mode==='think'&&s.date===today());
  const [mon,sun]=weekRange(week);const a=ds(mon),b=ds(sun);
  const list=sheetsOf(k.id).filter(s=>s.date>=a&&s.date<=b).sort((x,y)=>x.ts-y.ts);
@@ -494,7 +494,7 @@ function renderHome(){
  const groups=[];list.forEach(s=>{const key=s.mode+'|'+s.tname;let g=groups.find(g=>g.key===key);if(!g){g={key,name:s.tname,mode:s.mode,items:[]};groups.push(g)}g.items.push(s)});
  const st=store.state;
  const note=st==='loading'?'<p class="note">기록을 불러오는 중이에요…</p>':st==='err'?'<p class="note">기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>':'';
- app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>오늘도 한 장씩, 차근차근</p></div><div class="date">${now.getMonth()+1}월 ${now.getDate()}일 (${DAYS[(now.getDay()+6)%7]})</div></div></div>
+ app.innerHTML=`<div class="hero"><div class="wrapw"><div><h1>시나몬(수학)</h1><p>오늘도 한 장씩, 차근차근</p></div><div class="date">${now.getMonth()+1}월 ${now.getDate()}일 (${DAYS[(now.getDay()+6)%7]})</div></div></div>
  <div class="wrapw">
   ${kidPicker(k)}
   <div class="rowlink"><span class="note" style="margin:0">${isAdmin()?'관리자 · 모든 아이 보기':'내 기록만 보여요'}</span><button class="lnk" data-act="topics">연산 진도표</button>${adminView()?'<button class="lnk" data-act="anl">오답 분석</button>':''}${isAdmin()?'<button class="lnk" data-act="kids">과정 바꾸기</button>':''}<button class="lnk" data-act="logout">로그아웃</button></div>

@@ -5,7 +5,7 @@ const CFG=__MM_CONFIG__; /* 빌드할 때 {url,key} 로 바뀐다 */
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hero=p=>`<div class="hero"><div class="wrapw"><div><h1>매일수학</h1><p>${p}</p></div></div></div>`;
+const hero=p=>`<div class="hero"><div class="wrapw"><div><h1>시나몬(수학)</h1><p>${p}</p></div></div></div>`;
 const btn=(act,t,cls='btn ghost')=>`<button class="${cls}" type="button" data-shell="${act}">${t}</button>`;
 let user=null,mine=null,started=false;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -28,14 +28,14 @@ function showLogin(msg=''){
  loginBox($('#lbx'),{...box,note:msg});
 }
 const showBoot=()=>{app.innerHTML=hero('계정을 확인하는 중이에요…')};
-/* 매일수학은 다른 앱과 따로 신청하고 승인받는다 (전체 회원관리 사이트에서 승인) */
+/* 시나몬(수학)은 다른 앱과 따로 신청하고 승인받는다 (전체 회원관리 사이트에서 승인) */
 function showNoAccess(){
  const st=mine&&mine.status||'new',ask=st==='new'||st==='rejected';
  const [h,t,p]={
   pending:['승인을 기다리고 있어요','승인 대기',`${esc(mine&&mine.requested_name||'')} 이름으로 신청했어요. 관리자가 승인하면 바로 쓸 수 있어요.`],
   expired:['사용 기간이 끝났어요','다시 쓰려면','관리자가 기간을 늘리면 지금까지의 기록 그대로 다시 쓸 수 있어요.'],
   rejected:['지금은 쓸 수 없는 계정이에요','다시 신청하기','관리자에게 문의하거나 이름을 적어 다시 신청해 주세요.'],
-  new:['매일수학을 신청해 주세요','가입 신청','공부할 아이 이름을 적어 신청하면 관리자가 확인하고 승인해요.'],
+  new:['시나몬(수학)을 신청해 주세요','가입 신청','공부할 아이 이름을 적어 신청하면 관리자가 확인하고 승인해요.'],
  }[st]||['계정을 다시 확인해 주세요','확인이 필요해요','다시 확인을 눌러 주세요.'];
  app.innerHTML=`${hero(h)}
  <div class="wrapw"><div class="login"><h2>${t}</h2><p class="note">${p}</p>
@@ -101,7 +101,7 @@ function showInstall(text,canInstall){
  inst.innerHTML=`<span>${text}</span>${canInstall?'<button class="btn" type="button" data-inst="yes">앱 설치</button>':''}<button class="lnk" type="button" data-inst="no">닫기</button>`;
  inst.hidden=false;
 }
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;showInstall('바탕화면에 매일수학을 만들면 주소창 없이 앱처럼 열려요.',true)});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;showInstall('바탕화면에 시나몬(수학)을 만들면 주소창 없이 앱처럼 열려요.',true)});
 addEventListener('appinstalled',()=>{prompt=null;inst.hidden=true});
 /* iPhone·iPad 는 설치 버튼을 띄울 수 없어 방법을 글로 알려 준다 */
 if(/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))
