@@ -446,15 +446,17 @@ function saveSheet(s){
 function saveKids(){
  sb.from('mm_kids').upsert(kids.map(k=>({kid:k.id,lv:k.lv,updated_at:new Date().toISOString()}))).then(({error})=>{if(error)toast('과정을 저장하지 못했어요')})}
 async function sbLoad(){
- const [a,b,c,d]=await Promise.all([
+ const [a,b,c,d,m]=await Promise.all([
   sb.from('mm_sheets').select('id,data').order('created_at',{ascending:true}).limit(5000),
   sb.from('kc_students').select('id,name,level,grade,family,sort,group_id').eq('active',true).order('sort'),
   sb.from('mm_kids').select('kid,lv'),
-  sb.from('kc_groups').select('id,name,sort,active').order('sort')]);
+  sb.from('kc_groups').select('id,name,sort,active').order('sort'),
+  /* 관리자 명단은 전체 회원관리에서 시나몬 권한을 받은 아이만. 시나일보만 쓰는 아이는 넣지 않는다 */
+  isAdmin()?sb.rpc('mm_members'):null]);
  if(d&&!d.error)kgroups=d.data||[];
  if(a.error){store.state='err'}else{const m=new Map();a.data.forEach(r=>{if(r.data&&typeof r.data==='object')m.set(r.id,r.data)});store.sheets=m;store.state='ok'}
- if(!b.error){const L=new Map((c.data||[]).map(r=>[r.kid,r.lv]));
-  kids=b.data.filter(x=>isAdmin()||x.id===me.kid).sort((x,y)=>(y.family?1:0)-(x.family?1:0)).map(x=>({id:x.id,name:String(x.name||x.id).slice(0,12),family:!!x.family,group:x.group_id||null,lv:L.get(x.id)?normLv(L.get(x.id)):x.family?(KC_LV[x.level]||gradeLv(x.grade)||'g3'):(gradeLv(x.grade)||'g3')}));
+ if(!b.error&&!(m&&m.error)){const ok=new Set(m&&m.data||[]);const L=new Map((c.data||[]).map(r=>[r.kid,r.lv]));
+  kids=b.data.filter(x=>isAdmin()?ok.has(x.id):x.id===me.kid).sort((x,y)=>(y.family?1:0)-(x.family?1:0)).map(x=>({id:x.id,name:String(x.name||x.id).slice(0,12),family:!!x.family,group:x.group_id||null,lv:L.get(x.id)?normLv(L.get(x.id)):x.family?(KC_LV[x.level]||gradeLv(x.grade)||'g3'):(gradeLv(x.grade)||'g3')}));
   if(!kids.length&&!isAdmin()){ctx.noAccess();return}}
  if(kids.length&&!kids.some(k=>k.id===kidId))kidId=kids[0].id;
  if(view==='home'||view==='topics'||view==='anl')render();
