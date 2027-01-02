@@ -52,9 +52,14 @@ function subB(lo1,hi1,lo2,hi2,c){for(let t=0;t<500;t++){const a=ri(lo1,hi1),b=ri
 const r10=(lo,hi)=>ri(lo,hi)*10;
 function mul1(cond){for(let t=0;t<500;t++){const a=ri(11,99),b=ri(2,9);const u=(a%10)*b,tn=Math.floor(a/10)*b+Math.floor(u/10);const cu=u>=10,ct=tn>=10;if(cond(cu,ct))return I(`${a} × ${b} =`,a*b)}return I('12 × 3 =',36)}
 /* 혼합 계산: 식을 만들고 계산 순서대로 값 구하기 (자연수, 나누어떨어지는 것만) */
-const calcStr=q=>{const js=q.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/[{]/g,'(').replace(/[}]/g,')');if(!/^[\d+\-*/() ]+$/.test(js))return NaN;try{return Function('return ('+js+')')()}catch(e){return NaN}};
-const divisible=q=>{/* (…) ÷ n, a ÷ n 모두 정수인지: 부분식마다 평가 */let ok=true;const js=q.replace(/×/g,'*').replace(/−/g,'-').replace(/[{]/g,'(').replace(/[}]/g,')');
- const re=/(\([^()]*\)|\d+)\s*÷\s*(\d+)/g;let m;while((m=re.exec(js))){const a=Function('return '+m[1].replace(/÷/g,'/'))(),b=+m[2];if(!Number.isInteger(a/b))ok=false}return ok};
+/* 식 계산. 배포본의 보안 정책(CSP)이 Function·eval 을 막으므로 직접 읽어서 계산한다 */
+const calcStr=q=>{const t=q.replace(/\{/g,'(').replace(/\}/g,')').match(/\d+|[^\s\d]/g)||[];let i=0;
+ const E=()=>{let v=T();while(t[i]==='+'||t[i]==='−')v=t[i++]==='+'?v+T():v-T();return v};
+ const T=()=>{let v=A();while(t[i]==='×'||t[i]==='÷')v=t[i++]==='×'?v*A():v/A();return v};
+ const A=()=>{const x=t[i++];if(x==='('){const v=E();return t[i++]===')'?v:NaN}return /^\d+$/.test(x||'')?+x:NaN};
+ const v=E();return i===t.length?v:NaN};
+const divisible=q=>{/* (…) ÷ n, a ÷ n 모두 정수인지: 부분식마다 평가 */let ok=true;const js=q.replace(/\{/g,'(').replace(/\}/g,')');
+ const re=/(\([^()]*\)|\d+)\s*÷\s*(\d+)/g;let m;while((m=re.exec(js))){if(!Number.isInteger(calcStr(m[1])/+m[2]))ok=false}return ok};
 function mixD(f){for(let t=0;t<2000;t++){const q=f();const v=calcStr(q);if(Number.isInteger(v)&&v>=0&&v<100000&&divisible(q))return I(q+' =',v)}return I('2 + 3 =',5)}
 const nDiv=n=>{let c=0;for(let i=1;i<=n;i++)if(n%i===0)c++;return c};
 const fracPick=(lo,hi)=>{let d,n;do{d=ri(lo,hi);n=ri(1,d-1)}while(gcd(n,d)!==1);return [n,d]};
