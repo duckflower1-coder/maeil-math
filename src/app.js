@@ -566,7 +566,7 @@ function renderCalc(){
  ${S.runs.length?`<div class="result"><b>${right} / ${n} 맞음</b><span>총 ${fmtL(S.total)}</span><span>${S.runs.map((r,i)=>`${r.k==='first'?'처음':'오답 수정'} ${fmt(r.sec)}${r.wrong?` (틀림 ${r.wrong})`:''}`).join(' → ')}</span>${phase==='graded'?'<span class="msg no">틀린 문제를 고쳐요. 위의 “오답 수정 시작”을 눌러요.</span>':''}${phase==='done'?`<span class="msg yes">${S.wrong0===0?'한 번에 100점!':'오답 수정 끝!'}</span>`:''}${phase==='done'&&S.date===today()&&S.kid===kidId?`<span>오늘 ${todayCount(k)} / ${DAY_GOAL}문제</span><button class="pill hot" data-act="calc">다음 학습지</button>`:''}</div>`:''}
  ${adminView()&&S.runs.length&&phase==='done'?runTabsHTML():''}${adminView()&&S.runs.length&&phase==='graded'?`<details class="anl" ${viewRun!=null?'open':''}><summary>관리자 · 제출 기록 보기 (정답이 보여요)</summary>${runTabsHTML()}</details>`:''}
  <p class="inst">◆ ${inst}</p>
- <div class="wrap${phase==='ready'?' locked':''}" id="wrap">${S.runs.length?`<div class="stamp"><span class="stp ${cls}">${txt}</span></div>`:''}<div class="pbs">${S.probs.map(probHTML).join('')}</div><canvas id="cv"></canvas><div class="cover"><span>▶ 시작을 누르면 문제가 보이고<br>시간이 재지기 시작해요</span></div></div></div>`;
+ <div class="wrap${phase==='ready'?' locked':''}" id="wrap">${S.runs.length?`<div class="stamp"><span class="stp ${cls}">${txt}</span></div>`:''}<div class="pbs">${S.probs.map(probHTML).join('')}</div><canvas id="cv"></canvas><div class="cover"><button type="button" data-act="start">▶ 시작을 누르면 문제가 보이고<br>시간이 재지기 시작해요</button></div></div></div>`;
  const snap=viewRun!=null&&S.runs[viewRun]&&S.runs[viewRun].ans?S.runs[viewRun]:null;const A=snap?snap.ans:S.ans,R=snap?snap.res:S.res;
  S.probs.forEach((p,i)=>{fieldsOf(p).forEach(f=>{const e=$(`#s-${i}-${f}`);e.textContent=(A[i]||{})[f]||'';if(editable(i))e.classList.add('ed');if(R[i]===false)e.classList.add('bad')});
   const pb=$('#p-'+i);if(R[i]===true)pb.classList.add('ok');if(R[i]===false)pb.classList.add('no');if(R[i]===true&&S.firstWrong.includes(i)&&(!snap||viewRun>0))pb.querySelector('.fixed').textContent='고침';});
@@ -646,9 +646,15 @@ function renderAnl(){
 function thinkNorm(s){if(s&&!s.items){s.items=[{p:s.prob,tries:s.tries||[],hint:!!s.hint,sol:!!s.solShown,ans:''}];s.cur=0}if(s&&s.cur==null)s.cur=0;return s}
 const tDone=it=>it.sol||it.tries.some(t=>t.ok);
 const TN=4;
+/* 저장된 사고력을 연다. 다 못 푼 문제가 있으면 지난 날짜라도 이어서 풀 수 있다 (관리자가 기록에서 열 때는 보기만) */
+function resumeThink(canSolve){
+ thinkNorm(S);S.base=S.total||0;msg={};F=null;pen=false;view='think';
+ const j=S.items.findIndex(it=>!tDone(it));S.cur=canSolve&&j>=0?j:0;
+ if(canSolve&&j>=0){phase='run';startTimer()}else phase='done';
+}
 function openThink(){
  const k=kidOf(kidId);const ex=sheetsOf(k.id).find(s=>s.mode==='think'&&s.date===today());
- if(ex){S=thinkNorm(clone(ex));S.base=S.total||0;phase=S.items.every(tDone)?'done':'run';if(phase==='run'){const j=S.items.findIndex(it=>!tDone(it));S.cur=j<0?0:j;startTimer()}F=null;pen=false;view='think';render();return}
+ if(ex){S=clone(ex);resumeThink(true);render();return}
  const list=THINK[band(k.lv)];const ids=shuffle(list.map((_,i)=>i)).slice(0,Math.min(TN,list.length));
  const items=ids.map(i=>{const p=list[i]();p.d=p.d||2;return {p,tries:[],hint:false,sol:false,ans:''}}).sort((x,y)=>x.p.d-y.p.d);
  const no=sheetsOf(k.id).filter(s=>s.mode==='think').length+1;
@@ -660,7 +666,7 @@ function renderThink(){
  const ro=phase!=='run'||tDone(it);const nWrong=it.tries.filter(t=>!t.ok).length;const solved=it.tries.some(t=>t.ok);
  const nextUndone=S.items.findIndex((x,j)=>j!==i&&!tDone(x));
  app.innerHTML=`<div class="bar"><button class="back" data-act="leave" aria-label="뒤로">‹</button><span class="clock" id="clock">${fmt(phase==='run'?elapsed:Math.round(S.total||0))}</span><span class="tool">${toolHTML()}</span></div>
- <div class="paper"><div class="sh-head"><div><div class="code">${esc(LV[S.lv].short)} 최상위 사고력 · #${esc(S.no)}</div><h1>오늘의 ${nItems}문제</h1></div><div class="meta">이름 <b>${esc(k.name)}</b><br>날짜 <b>${esc(S.date)}</b></div></div>
+ <div class="paper"><div class="sh-head"><div><div class="code">${esc(LV[S.lv].short)} 최상위 사고력 · #${esc(S.no)}</div><h1>${S.date===today()?'오늘의':'지난'} ${nItems}문제</h1></div><div class="meta">이름 <b>${esc(k.name)}</b><br>날짜 <b>${esc(S.date)}</b></div></div>
  ${nItems>1?`<div class="wtop">${S.items.map((x,j)=>`<button class="dot${j===i?' cur':''}${tDone(x)?' dn':''}" data-tgo="${j}" aria-label="${j+1}번 문제">${j+1}</button>`).join('')}<span class="note">${'★'.repeat(p.d||2)} 난이도</span></div>`:''}
  <p class="tq"><b>${i+1}.</b> ${esc(p.q)}</p>
  <div class="work" id="wrap"><span class="ph">여기에 그림을 그리거나 계산해 보세요 (위의 “필기”)</span><canvas id="cv"></canvas></div>
@@ -671,7 +677,7 @@ function renderThink(){
  ${solved?`<div class="good"><b>${nWrong?'끝까지 해냈어요!':'한 번에 정답!'}</b><div class="sol">답: <b>${esc(fmtNum(p.a))}${esc(p.u)}</b></div></div>`:''}
  ${solved||it.sol||phase!=='run'?`<div class="solb"><b>풀이</b><br>${esc(p.sol)}</div>`:''}
  <div class="act">${ro&&phase==='run'&&nextUndone>=0?`<button class="btn" data-tgo="${nextUndone}">다음 문제 →</button>`:''}${phase!=='run'?(i<nItems-1?`<button class="btn ghost" data-tgo="${i+1}">다음 문제 →</button>`:'')+'<button class="btn" data-act="home">처음으로</button>':''}</div>
- ${phase==='done'&&S.items.every(tDone)&&nItems>1?`<p class="note">오늘 ${nItems}문제 중 한 번에 맞힌 문제 ${S.items.filter(x=>x.tries.length&&x.tries[0].ok).length}개</p>`:''}</div>`;
+ ${phase==='done'&&S.items.every(tDone)&&nItems>1?`<p class="note">${nItems}문제 중 한 번에 맞힌 문제 ${S.items.filter(x=>x.tries.length&&x.tries[0].ok).length}개</p>`:''}</div>`;
  setupCanvas();
  if(!ro){showPad(false,false);setThinkFocus()}else{padEl.hidden=true;F=null}
 }
@@ -689,11 +695,18 @@ function tchk(){const it=S.items[S.cur];if(!it.ans){msg={t:'답을 써 주세요
 function tgo(j){msg={};S.cur=j;F=null;renderThink();window.scrollTo({top:0,behavior:'smooth'})}
 
 /* drawing layer */
-let cvCtx=null,drawing=false;
+let cvCtx=null,drawing=false,tapSlot=null;
+/* 필기 판 아래에 있는 답 칸 */
+const slotUnder=e=>document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest('.slot.ed')).find(Boolean)||null;
 function setupCanvas(){const cv=$('#cv'),w=$('#wrap');if(!cv||!w)return;const dpr=devicePixelRatio||1;cv.width=w.clientWidth*dpr;cv.height=w.clientHeight*dpr;cv.style.width=w.clientWidth+'px';cv.style.height=w.clientHeight+'px';cvCtx=cv.getContext('2d');cvCtx.scale(dpr,dpr);cvCtx.lineCap='round';cvCtx.lineJoin='round';cvCtx.lineWidth=2.6;cvCtx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--blue')||'#2d56d6';cv.classList.toggle('on',pen);
- cv.onpointerdown=e=>{if(!pen)return;drawing=true;const er=penMode==='erase';cvCtx.globalCompositeOperation=er?'destination-out':'source-over';cvCtx.lineWidth=er?28:2.6;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();cvCtx.beginPath();cvCtx.moveTo(e.clientX-r.left,e.clientY-r.top)};
- cv.onpointermove=e=>{if(!drawing)return;const r=cv.getBoundingClientRect();cvCtx.lineTo(e.clientX-r.left,e.clientY-r.top);cvCtx.stroke()};
- cv.onpointerup=cv.onpointercancel=()=>{drawing=false}}
+ cv.onpointerdown=e=>{if(!pen)return;drawing=true;const er=penMode==='erase';cvCtx.globalCompositeOperation=er?'destination-out':'source-over';cvCtx.lineWidth=er?28:2.6;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();cvCtx.beginPath();cvCtx.moveTo(e.clientX-r.left,e.clientY-r.top);
+  const el=slotUnder(e);tapSlot=el&&{el,x:e.clientX,y:e.clientY}};
+ cv.onpointermove=e=>{if(!drawing)return;
+  /* 답 칸을 톡 누른 것이면 그리지 않고, 8px 넘게 움직이면 필기로 본다 */
+  if(tapSlot){if(Math.hypot(e.clientX-tapSlot.x,e.clientY-tapSlot.y)<8)return;tapSlot=null}
+  const r=cv.getBoundingClientRect();cvCtx.lineTo(e.clientX-r.left,e.clientY-r.top);cvCtx.stroke()};
+ cv.onpointerup=()=>{drawing=false;if(tapSlot){focusEl(tapSlot.el);tapSlot=null}};
+ cv.onpointercancel=()=>{drawing=false;tapSlot=null}}
 
 /* ---------- 문장제 ---------- */
 function newWord(){
@@ -753,7 +766,7 @@ function renderWord(){
   ${st.step>=1?stepH(2,'말로 식 쓰기',s2,'식 완성'):''}
   ${st.step>=2?stepH(3,'숫자로 바꾸고 답 쓰기',s3,'정답'):''}
   ${good}
- </div><div class="cover"><span>▶ 시작을 누르면 문제가 보이고<br>시간이 재지기 시작해요</span></div></div></div>`;
+ </div><div class="cover"><button type="button" data-act="start">▶ 시작을 누르면 문제가 보이고<br>시간이 재지기 시작해요</button></div></div></div>`;
  if(phase==='run'&&st.step===2){showPad(band(S.lv)==='g5',!!p.fr);if(!F||!$('#'+F.id))focusFirst();else markFocus()}else F=null;
 }
 function fmtAns(p){const a=p.c.find(c=>c[2]==='a')[1];
@@ -821,7 +834,7 @@ app.addEventListener('click',e=>{
  if(view==='think'&&(b=t.closest('[data-tgo]'))){tgo(+b.dataset.tgo);return}
  if((b=t.closest('[data-run]'))){const v=+b.dataset.run;viewRun=v<0?null:v;renderCalc();return}
  if((b=t.closest('[data-open]'))){const s=store.sheets.get(b.dataset.open);if(!s)return;S=clone(s);F=null;pen=false;viewRun=null;
-   if(S.mode==='think'){thinkNorm(S);S.cur=0;phase='done';view='think';render();window.scrollTo(0,0);return}
+   if(S.mode==='think'){resumeThink(!isAdmin());render();window.scrollTo(0,0);return}
    if(S.mode==='calc'){phase=S.res.every(r=>r===true)?'done':'graded';view='calc'}else{view='review'}render();window.scrollTo(0,0);return}
  if(view==='calc'||view==='word'||view==='think'){
   const sl=t.closest('.slot.ed');if(sl){focusEl(sl);return}
